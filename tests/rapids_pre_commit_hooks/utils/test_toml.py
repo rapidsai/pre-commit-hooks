@@ -17,6 +17,21 @@ from rapids_pre_commit_hooks_test_utils import parse_named_spans
             id="string-value",
         ),
         pytest.param(
+            ("table", "literal"),
+            False,
+            id="literal-string-value",
+        ),
+        pytest.param(
+            ("table", "multiline_basic"),
+            False,
+            id="multiline-basic-string-value",
+        ),
+        pytest.param(
+            ("table", "multiline_literal"),
+            False,
+            id="multiline-literal-string-value",
+        ),
+        pytest.param(
             ("table", "key2"),
             False,
             id="int-value",
@@ -65,6 +80,17 @@ def test_find_value_span(key, append):
         + key1 = "value"
         : >table._value
         :        ~~~~~~~table.key1._value
+        + literal = 'value'
+        :           ~~~~~~~table.literal._value
+        + multiline_basic = \"\"\"first
+        :                   >table.multiline_basic._value
+        + second\"\"\"
+        :          !table.multiline_basic._value # This matches the escaped
+        :                                        # quotes above
+        + multiline_literal = '''first
+        :                     >table.multiline_literal._value
+        + second'''
+        :          !table.multiline_literal._value
         + key2 = 42
         :        ~~table.key2._value
         + key3 = { nested = "value" }

@@ -72,8 +72,10 @@ def find_value_span(
             f"{placeholder} = {placeholder_repr}",
         )
         if isinstance(old_value, tomlkit.items.Table)
-        else (str(placeholder), placeholder_repr)
+        else (placeholder_toml, placeholder_repr)
     )
+    # Use an explicit TOML item so tomlkit does not preserve the old string
+    # quote style and change the representation we search for.
     node[key[0]] = placeholder_value
     begin_pos = copied_document.as_string().find(value_to_find)
     end_pos = begin_pos + len(old_value.as_string())
