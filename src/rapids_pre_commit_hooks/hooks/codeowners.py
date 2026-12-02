@@ -118,13 +118,12 @@ REQUIRED_CMAKE_CODEOWNERS_LINES = required_codeowners_list(
     [project_codeowners("cmake")],
     [
         *(
-            after
+            line.file
             for lines in [
                 REQUIRED_CPP_CODEOWNERS_LINES,
                 REQUIRED_PYTHON_CODEOWNERS_LINES,
             ]
             for line in lines
-            for after in line.after
         ),
     ],
 )
