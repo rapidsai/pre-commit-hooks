@@ -368,3 +368,45 @@ def test_check_codeowners(content, warnings):
         linter, Mock(org="rapidsai", project_prefix="cudf")
     )
     assert linter.warnings == zip_expected_warnings(spans, warnings)
+
+
+def test_cmake_codeowners_must_come_after_cpp():
+    content, spans = parse_named_spans(
+        """\
+        + CMakeLists.txt @rapidsai/cudf-cmake-codeowners
+        : ~~~~~~~~~~~~~~0.warning
+        + **/cmake/ @rapidsai/cudf-cmake-codeowners
+        : ~~~~~~~~~1.warning
+        + *.cmake @rapidsai/cudf-cmake-codeowners
+        : ~~~~~~~2.warning
+        + cpp/ @rapidsai/cudf-cpp-codeowners
+        : ~~~~0.notes.0
+        : ~~~~1.notes.0
+        : ~~~~2.notes.0
+        """,
+        root_type=list,
+    )
+    linter = Linter(".github/CODEOWNERS", content, "verify-codeowners")
+    codeowners.check_codeowners(
+        linter,
+        Mock(
+            org="rapidsai",
+            project_prefix="cudf",
+            ci=False,
+            packaging=False,
+            cpp=True,
+            python=False,
+            cmake=True,
+        ),
+    )
+    assert linter.warnings == zip_expected_warnings(
+        spans,
+        [
+            {
+                "warning": f"file '{filename}' should come after 'cpp/'",
+                "notes": ["file 'cpp/' is here"],
+                "replacements": [],
+            }
+            for filename in ["CMakeLists.txt", "**/cmake/", "*.cmake"]
+        ],
+    )
