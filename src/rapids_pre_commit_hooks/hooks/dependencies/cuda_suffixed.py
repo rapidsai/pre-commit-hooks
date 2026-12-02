@@ -149,8 +149,8 @@ def agent_instructions_cuda_unsuffixed_reference_no_cuda_major(
     reference, so it cannot be automatically fixed. Remove the anchor
     reference, change it to "{name}-cu<cuda major>" while keeping all other
     parts of the requirement in place (version bounds, extras, and markers),
-    and add a cuda field matching the CUDA major version (for example, "13.0"
-    or "13.*").
+    and add a cuda field (or fix the invalid cuda field) matching the CUDA
+    major version (for example, "13.0" or "13.*").
     """)
 
 
@@ -175,8 +175,8 @@ def agent_instructions_cuda_major_missing(name: str) -> str:
     "specific" dependency list with matrix entry cuda_suffixed: "true" and no
     cuda field (or an invalid cuda field). Change it to "{name}-cu<cuda major>"
     while keeping all other parts of the requirement in place (version bounds,
-    extras, and markers) and add a cuda field matching the CUDA major version
-    (for example, "13.0" or "13.*").
+    extras, and markers) and add a cuda field (or fix the invalid cuda field)
+    matching the CUDA major version (for example, "13.0" or "13.*").
     """)
 
 
