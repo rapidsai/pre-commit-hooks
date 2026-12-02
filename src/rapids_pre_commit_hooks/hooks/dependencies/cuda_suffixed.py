@@ -145,11 +145,12 @@ def agent_instructions_cuda_unsuffixed_reference_no_cuda_major(
 
     Package "{name}" is a RAPIDS package with no CUDA suffix but was found in a
     "specific" dependency list with matrix entry cuda_suffixed: "true" and no
-    cuda field. The package is also an anchor reference, so it cannot be
-    automatically fixed. Remove the anchor reference, change it to
-    "{name}-cu<cuda major>" while keeping all other parts of the requirement in
-    place (version bounds, extras, and markers), and add a cuda field matching
-    the CUDA major version (for example, "13.0" or "13.*").
+    cuda field (or an invalid cuda field). The package is also an anchor
+    reference, so it cannot be automatically fixed. Remove the anchor
+    reference, change it to "{name}-cu<cuda major>" while keeping all other
+    parts of the requirement in place (version bounds, extras, and markers),
+    and add a cuda field matching the CUDA major version (for example, "13.0"
+    or "13.*").
     """)
 
 
@@ -172,10 +173,10 @@ def agent_instructions_cuda_major_missing(name: str) -> str:
 
     Package "{name}" is a RAPIDS package with no CUDA suffix but was found in a
     "specific" dependency list with matrix entry cuda_suffixed: "true" and no
-    cuda field. Change it to "{name}-cu<cuda major>" while keeping all other
-    parts of the requirement in place (version bounds, extras, and markers) and
-    add a cuda field matching the CUDA major version (for example, "13.0" or
-    "13.*").
+    cuda field (or an invalid cuda field). Change it to "{name}-cu<cuda major>"
+    while keeping all other parts of the requirement in place (version bounds,
+    extras, and markers) and add a cuda field matching the CUDA major version
+    (for example, "13.0" or "13.*").
     """)
 
 
