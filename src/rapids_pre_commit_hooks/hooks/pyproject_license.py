@@ -3,6 +3,7 @@
 
 import argparse
 import re
+from textwrap import dedent
 
 import tomlkit
 import tomlkit.exceptions
@@ -15,6 +16,56 @@ ACCEPTABLE_LICENSES: set[str] = {
     RAPIDS_LICENSE,
     "BSD-3-Clause",
 }
+
+AGENT_INSTRUCTIONS_PRELUDE = """\
+RAPIDS projects are almost always licensed under the Apache 2.0 license and
+should be marked accordingly. Some RAPIDS projects (such as ucxx) are licensed
+under the BSD 3-clause license.
+"""
+
+
+def agent_instructions_project_table_order() -> str:
+    return dedent("""\
+    In order for verify-pyproject-license to work properly, the [project] table
+    must come before any [project.*] subtables, and there must not be any other
+    tables interleaved among them. Rearrange the tables to fit these criteria.
+    """)
+
+
+def agent_instructions_unrecognized_license_text(license_value: str) -> str:
+    return AGENT_INSTRUCTIONS_PRELUDE + (
+        dedent("""\
+
+
+        This project incorrectly uses an inline table with the "text ="
+        convention and the following unrecognized license:
+
+        """)
+        + re.sub(r"^|\n", r"\g<0>  ", license_value)
+        + f'\n\nReplace the inline table with "{RAPIDS_LICENSE}".'
+    )
+
+
+def agent_instructions_license_without_text() -> str:
+    return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""\
+
+
+    This project incorrectly uses an inline table. Replace the inline table
+    with "{RAPIDS_LICENSE}".
+    """)
+
+
+def agent_instructions_unrecognized_license(license_value: str) -> str:
+    return AGENT_INSTRUCTIONS_PRELUDE + (
+        dedent("""\
+
+
+        This project uses the following unrecognized license:
+
+        """)
+        + re.sub(r"^|\n", r"\g<0>  ", license_value)
+        + f'\n\nReplace the license with "{RAPIDS_LICENSE}".'
+    )
 
 
 def check_pyproject_license(linter: Linter, _args: argparse.Namespace) -> None:
@@ -43,7 +94,7 @@ def check_pyproject_license(linter: Linter, _args: argparse.Namespace) -> None:
                     "tables and all [project.*] tables should be grouped "
                     "together"
                 ),
-            )
+            ).add_agent_instructions(agent_instructions_project_table_order())
             return
 
         add_project_table = project_table.is_super_table()  # type: ignore[union-attr]
@@ -90,9 +141,15 @@ def check_pyproject_license(linter: Linter, _args: argparse.Namespace) -> None:
                     span,
                     f'license should be "{RAPIDS_LICENSE}"'
                     + f', got license = {{ text = "{license_value}" }}',
+                ).add_agent_instructions(
+                    agent_instructions_unrecognized_license_text(
+                        str(license_value)
+                    )
                 )
         else:
-            linter.add_warning(span, f'license should be "{RAPIDS_LICENSE}"')
+            linter.add_warning(
+                span, f'license should be "{RAPIDS_LICENSE}"'
+            ).add_agent_instructions(agent_instructions_license_without_text())
         return
 
     if license_value not in ACCEPTABLE_LICENSES:
@@ -111,7 +168,11 @@ def check_pyproject_license(linter: Linter, _args: argparse.Namespace) -> None:
             )
             return
 
-        linter.add_warning(span, f'license should be "{RAPIDS_LICENSE}"')
+        linter.add_warning(
+            span, f'license should be "{RAPIDS_LICENSE}"'
+        ).add_agent_instructions(
+            agent_instructions_unrecognized_license(str(license_value))
+        )
 
 
 def main() -> None:

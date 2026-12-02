@@ -17,6 +17,7 @@ from rapids_pre_commit_hooks.utils.yaml import (
     load_with_anchors,
 )
 from rapids_pre_commit_hooks_test_utils import (
+    has_replacements_or_agent_instructions,
     find_yaml_node_for_span,
     parse_named_spans,
     zip_expected_warnings,
@@ -165,7 +166,8 @@ class TestCUDASuffixedHandler:
             item_context.suspicious_suffixed_packages.extend(
                 (
                     name,
-                    None,
+                    "-cu12",
+                    12,
                     None,
                     find_yaml_node_for_span(composed, span),
                 )
@@ -191,6 +193,7 @@ class TestCUDASuffixedHandler:
         assert linter.warnings == zip_expected_warnings(
             spans.get("warnings", []), warnings
         )
+        assert has_replacements_or_agent_instructions(linter.warnings)
 
     @pytest.mark.parametrize(
         [
@@ -217,7 +220,7 @@ class TestCUDASuffixedHandler:
                 True,
                 None,
                 None,
-                [("package", "-cu12", None)],
+                [("package", "-cu12", 12, None)],
                 [],
                 [
                     {
@@ -387,7 +390,7 @@ class TestCUDASuffixedHandler:
                 True,
                 True,
                 None,
-                [("package", "-cu12", None)],
+                [("package", "-cu12", 12, None)],
                 [],
                 [],
                 id="true-suffixed-package",
@@ -404,7 +407,7 @@ class TestCUDASuffixedHandler:
                 True,
                 True,
                 12,
-                [("package", "-cu12", None)],
+                [("package", "-cu12", 12, None)],
                 [],
                 [],
                 id="true-suffixed-package-cuda-major",
@@ -423,7 +426,7 @@ class TestCUDASuffixedHandler:
                 True,
                 True,
                 13,
-                [("package", "-cu12", None)],
+                [("package", "-cu12", 12, None)],
                 [],
                 [
                     {
@@ -449,7 +452,7 @@ class TestCUDASuffixedHandler:
                 True,
                 True,
                 13,
-                [("package", "-cu12", None)],
+                [("package", "-cu12", 12, None)],
                 [],
                 [
                     {
@@ -479,6 +482,7 @@ class TestCUDASuffixedHandler:
                     (
                         "package",
                         "-cu12",
+                        12,
                         Anchor(AnchorType.DEFINITION, "package_anchor"),
                     )
                 ],
@@ -507,7 +511,7 @@ class TestCUDASuffixedHandler:
                 True,
                 False,
                 None,
-                [("package", "-cu12", None)],
+                [("package", "-cu12", 12, None)],
                 [],
                 [
                     {
@@ -534,7 +538,7 @@ class TestCUDASuffixedHandler:
                 True,
                 False,
                 None,
-                [("package", "-cu12", None)],
+                [("package", "-cu12", 12, None)],
                 [],
                 [
                     {
@@ -565,6 +569,7 @@ class TestCUDASuffixedHandler:
                     (
                         "package",
                         "-cu12",
+                        12,
                         Anchor(AnchorType.DEFINITION, "package_anchor"),
                     )
                 ],
@@ -605,7 +610,7 @@ class TestCUDASuffixedHandler:
                 False,
                 None,
                 None,
-                [("package", "-cu12", None)],
+                [("package", "-cu12", 12, None)],
                 [],
                 [],
                 id="non-python-output",
@@ -709,7 +714,7 @@ class TestCUDASuffixedHandler:
                 True,
                 True,
                 13,
-                [("package", "-cu12", None)],
+                [("package", "-cu12", 12, None)],
                 [],
                 [
                     {
@@ -734,6 +739,7 @@ class TestCUDASuffixedHandler:
                     (
                         "package",
                         "-cu12",
+                        12,
                         Anchor(AnchorType.DEFINITION, "package"),
                     )
                 ],
@@ -757,7 +763,7 @@ class TestCUDASuffixedHandler:
                 True,
                 True,
                 13,
-                [("package", "-cu12", None)],
+                [("package", "-cu12", 12, None)],
                 [],
                 [
                     {
@@ -782,6 +788,7 @@ class TestCUDASuffixedHandler:
                     (
                         "package",
                         "-cu12",
+                        12,
                         Anchor(AnchorType.DEFINITION, "package"),
                     )
                 ],
@@ -805,7 +812,7 @@ class TestCUDASuffixedHandler:
                 True,
                 False,
                 13,
-                [("package", "-cu12", None)],
+                [("package", "-cu12", 12, None)],
                 [],
                 [
                     {
@@ -831,6 +838,7 @@ class TestCUDASuffixedHandler:
                     (
                         "package",
                         "-cu12",
+                        12,
                         Anchor(AnchorType.DEFINITION, "package"),
                     )
                 ],
@@ -855,7 +863,7 @@ class TestCUDASuffixedHandler:
                 True,
                 False,
                 13,
-                [("package", "-cu12", None)],
+                [("package", "-cu12", 12, None)],
                 [],
                 [
                     {
@@ -881,6 +889,7 @@ class TestCUDASuffixedHandler:
                     (
                         "package",
                         "-cu12",
+                        12,
                         Anchor(AnchorType.DEFINITION, "package"),
                     )
                 ],
@@ -928,10 +937,11 @@ class TestCUDASuffixedHandler:
                     (
                         name,
                         suffix,
+                        cuda_major,
                         anchor,
                         find_yaml_node_for_span(composed, span),
                     )
-                    for (name, suffix, anchor), span in zip(
+                    for (name, suffix, cuda_major, anchor), span in zip(
                         suffixed_names,
                         spans.get("suffixed", []),
                         strict=True,
@@ -951,6 +961,7 @@ class TestCUDASuffixedHandler:
         assert linter.warnings == zip_expected_warnings(
             spans.get("warnings", []), warnings
         )
+        assert has_replacements_or_agent_instructions(linter.warnings)
 
     def test_handle_matrices_item(self):
         handler = CUDASuffixedHandler(Mock(), Mock())
@@ -1134,7 +1145,7 @@ class TestCUDASuffixedHandler:
                 "package-cu12",
                 None,
                 False,
-                [("package", "-cu12")],
+                [("package", "-cu12", 12)],
                 [],
                 id="suffixed",
             ),
@@ -1142,7 +1153,7 @@ class TestCUDASuffixedHandler:
                 "package-cu123==1.0",
                 None,
                 False,
-                [("package", "-cu123")],
+                [("package", "-cu123", 123)],
                 [],
                 id="multi-digit-suffix",
             ),
@@ -1198,7 +1209,7 @@ class TestCUDASuffixedHandler:
                 "package-cu12",
                 Anchor(AnchorType.DEFINITION, "package"),
                 False,
-                [("package", "-cu12")],
+                [("package", "-cu12", 12)],
                 [],
                 id="suffixed-anchor-definition",
             ),
@@ -1206,7 +1217,7 @@ class TestCUDASuffixedHandler:
                 "package-cu12",
                 Anchor(AnchorType.REFERENCE, "package"),
                 False,
-                [("package", "-cu12")],
+                [("package", "-cu12", 12)],
                 [],
                 id="suffixed-anchor-reference",
             ),
@@ -1247,10 +1258,11 @@ class TestCUDASuffixedHandler:
             (
                 name,
                 suffix,
+                cuda_major,
                 anchor,
                 package_node,
             )
-            for (name, suffix) in suffixed_names
+            for (name, suffix, cuda_major) in suffixed_names
         ]
         assert context.parent_context.suspicious_unsuffixed_packages == [
             (name, anchor, package_node) for name in unsuffixed_names
@@ -1530,3 +1542,4 @@ def test_check_cuda_suffixed_integration(content, warnings):
     assert linter.warnings == zip_expected_warnings(
         spans.get("warnings", []), warnings
     )
+    assert has_replacements_or_agent_instructions(linter.warnings)

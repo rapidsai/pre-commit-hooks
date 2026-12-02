@@ -12,6 +12,7 @@ from rapids_pre_commit_hooks.hooks.dependencies.naming_conventions import (
 from rapids_pre_commit_hooks.utils import dependencies_yaml
 from rapids_pre_commit_hooks.utils.yaml import load_with_anchors
 from rapids_pre_commit_hooks_test_utils import (
+    has_replacements_or_agent_instructions,
     find_yaml_node_for_span,
     parse_named_spans,
     zip_expected_warnings,
@@ -301,6 +302,7 @@ class TestNamingConventionsHandler:
             spans.get("warnings", []),
             expected_warnings,
         )
+        assert has_replacements_or_agent_instructions(linter.warnings)
 
     @pytest.mark.parametrize(
         ["output_type", "expected"],
@@ -441,3 +443,4 @@ def test_check_naming_conventions_integration(content, warnings):
     assert linter.warnings == zip_expected_warnings(
         spans.get("warnings", []), warnings
     )
+    assert has_replacements_or_agent_instructions(linter.warnings)

@@ -19,6 +19,7 @@ from rapids_pre_commit_hooks.utils.yaml import (
     load_with_anchors,
 )
 from rapids_pre_commit_hooks_test_utils import (
+    has_replacements_or_agent_instructions,
     find_yaml_node_for_span,
     parse_named_spans,
     zip_expected_warnings,
@@ -179,11 +180,12 @@ class TestUseCUDAWheelsHandler:
         assert linter.warnings == zip_expected_warnings(
             spans.get("warnings", []), expected_warnings
         )
+        assert has_replacements_or_agent_instructions(linter.warnings)
 
     @pytest.mark.parametrize(
         [
             "content",
-            "has_use_cuda_wheels",
+            "use_cuda_wheels",
             "suspicious_package_names",
             "expected_warnings",
         ],
@@ -244,7 +246,7 @@ class TestUseCUDAWheelsHandler:
                 :     ~~~~~~~~warnings.0.warning
                 +   - package3
                 """,
-                False,
+                None,
                 ["package2"],
                 [
                     {
@@ -269,7 +271,7 @@ class TestUseCUDAWheelsHandler:
                 :     ~~~~~~~~warnings.0.warning
                 +   - package3
                 """,
-                False,
+                None,
                 ["package2"],
                 [
                     {
@@ -291,7 +293,7 @@ class TestUseCUDAWheelsHandler:
                 +   - package2
                 +   - package3
                 """,
-                False,
+                None,
                 [],
                 [],
                 id="no-suspicious-packages",
@@ -301,7 +303,7 @@ class TestUseCUDAWheelsHandler:
     def test_handle_matrices_item(
         self,
         content,
-        has_use_cuda_wheels,
+        use_cuda_wheels,
         suspicious_package_names,
         expected_warnings,
     ):
@@ -317,7 +319,7 @@ class TestUseCUDAWheelsHandler:
             with handler.handle_matrices_item(
                 item_context, composed
             ) as matrices_item_context:
-                matrices_item_context.has_use_cuda_wheels = has_use_cuda_wheels
+                matrices_item_context.use_cuda_wheels = use_cuda_wheels
                 matrices_item_context.use_cuda_wheels_node = (
                     find_yaml_node_for_span(composed, use_cuda_wheels_span)
                     if (use_cuda_wheels_span := spans.get("use_cuda_wheels"))
@@ -337,6 +339,7 @@ class TestUseCUDAWheelsHandler:
         assert linter.warnings == zip_expected_warnings(
             spans.get("warnings", []), expected_warnings
         )
+        assert has_replacements_or_agent_instructions(linter.warnings)
 
     def test_handle_matrix(self):
         content, spans = parse_named_spans(
@@ -370,7 +373,7 @@ class TestUseCUDAWheelsHandler:
             assert matrix_context.use_cuda_wheels_node == node
 
     @pytest.mark.parametrize(
-        ["content", "expected_has_use_cuda_wheels"],
+        ["content", "expected_use_cuda_wheels"],
         [
             pytest.param(
                 """\
@@ -398,12 +401,12 @@ class TestUseCUDAWheelsHandler:
                 : ~~~~~~~~~matrix_item_key
                 :            ~~~~~~~~~~~~~matrix_item
                 """,
-                False,
+                None,
                 id="other",
             ),
         ],
     )
-    def test_handle_matrix_item(self, content, expected_has_use_cuda_wheels):
+    def test_handle_matrix_item(self, content, expected_use_cuda_wheels):
         content, spans = parse_named_spans(content, dict)
 
         args = Mock()
@@ -415,9 +418,7 @@ class TestUseCUDAWheelsHandler:
         matrix_item = find_yaml_node_for_span(composed, spans["matrix_item"])
 
         handler = UseCUDAWheelsHandler(linter, args)
-        matrix_context = Mock(
-            use_cuda_wheels_node=None, has_use_cuda_wheels=False
-        )
+        matrix_context = Mock(use_cuda_wheels_node=None, use_cuda_wheels=None)
         handler.handle_matrix_item(
             matrix_context, matrix_item_key, matrix_item
         )
@@ -429,9 +430,7 @@ class TestUseCUDAWheelsHandler:
         assert matrix_context.use_cuda_wheels_node == (
             matrix_item if expected_use_cuda_wheels_node else None
         )
-        assert (
-            matrix_context.has_use_cuda_wheels == expected_has_use_cuda_wheels
-        )
+        assert matrix_context.use_cuda_wheels == expected_use_cuda_wheels
 
     @pytest.mark.parametrize(
         ["content", "anchor", "packages_is_reference_anchor"],
@@ -988,3 +987,4 @@ def test_check_use_cuda_wheels_integration(content, warnings):
     assert linter.warnings == zip_expected_warnings(
         spans.get("warnings", []), warnings
     )
+    assert has_replacements_or_agent_instructions(linter.warnings)

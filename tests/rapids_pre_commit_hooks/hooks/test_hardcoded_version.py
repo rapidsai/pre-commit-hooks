@@ -8,7 +8,10 @@ import pytest
 
 from rapids_pre_commit_hooks.hooks import hardcoded_version
 from rapids_pre_commit_hooks import Lines, LintWarning, Linter, Note
-from rapids_pre_commit_hooks_test_utils import parse_named_spans
+from rapids_pre_commit_hooks_test_utils import (
+    has_replacements_or_agent_instructions,
+    parse_named_spans,
+)
 
 
 @pytest.mark.parametrize(
@@ -1245,3 +1248,4 @@ def test_check_hardcoded_version(
         )
         for s in spans
     ]
+    assert has_replacements_or_agent_instructions(linter.warnings)

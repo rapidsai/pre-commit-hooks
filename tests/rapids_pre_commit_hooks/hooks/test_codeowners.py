@@ -8,6 +8,7 @@ import pytest
 from rapids_pre_commit_hooks.hooks import codeowners
 from rapids_pre_commit_hooks import Linter
 from rapids_pre_commit_hooks_test_utils import (
+    has_replacements_or_agent_instructions,
     parse_named_spans,
     zip_expected_warnings,
 )
@@ -267,6 +268,7 @@ def test_check_codeowners_line(content, org, warnings):
         for line in MOCK_REQUIRED_CODEOWNERS_LINES
         if line.file == codeowners_line.file.filename
     ]
+    assert has_replacements_or_agent_instructions(linter.warnings)
 
 
 @pytest.mark.parametrize(
@@ -368,3 +370,4 @@ def test_check_codeowners(content, warnings):
         linter, Mock(org="rapidsai", project_prefix="cudf")
     )
     assert linter.warnings == zip_expected_warnings(spans, warnings)
+    assert has_replacements_or_agent_instructions(linter.warnings)

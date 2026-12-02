@@ -4,6 +4,7 @@
 import argparse
 import dataclasses
 import re
+from textwrap import dedent
 from typing import Protocol, TYPE_CHECKING
 
 from .. import Linter, LintMain
@@ -176,6 +177,17 @@ def parse_codeowners_line(line: str, skip: int) -> CodeownersLine | None:
     return CodeownersLine(file=file_pattern, owners=owners)
 
 
+def agent_instructions_codeowners_order(
+    should_come_before: str, should_come_after: str
+) -> str:
+    return dedent(f"""\
+    RAPIDS projects' .github/CODEOWNERS files must follow certain conventions
+    to ensure that files are assigned to the correct team for review. The file
+    pattern "{should_come_after}" should come after "{should_come_before}" in
+    the list. Reorder the codeowners so that this order is followed.
+    """)
+
+
 def check_codeowners_line(
     linter: Linter,
     args: argparse.Namespace,
@@ -230,13 +242,19 @@ def check_codeowners_line(
 
             for found_file, found_span in found_files:
                 if codeowners_line.file.filename in found_file.after:
-                    linter.add_warning(
+                    w = linter.add_warning(
                         found_span,
                         f"file '{found_file.file}' should come after "
                         f"'{codeowners_line.file.filename}'",
-                    ).add_note(
+                    )
+                    w.add_note(
                         codeowners_line.file.span,
                         f"file '{codeowners_line.file.filename}' is here",
+                    )
+                    w.add_agent_instructions(
+                        agent_instructions_codeowners_order(
+                            codeowners_line.file.filename, found_file.file
+                        )
                     )
 
             found_files.append(

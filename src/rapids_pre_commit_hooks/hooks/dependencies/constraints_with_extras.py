@@ -3,6 +3,7 @@
 
 import contextlib
 from dataclasses import dataclass, field
+from textwrap import dedent
 from typing import Any, Optional, TYPE_CHECKING
 
 import yaml
@@ -20,6 +21,58 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
     from ... import Linter
+
+
+def agent_instructions_constraints_with_extras(*, other_types, anchor) -> str:
+    reasons: list[str] = []
+    if other_types:
+        reasons.append(
+            "this package is in a list that contains other output types "
+            "besides constraints"
+        )
+    if anchor:
+        reasons.append("this package has an anchor reference")
+    reason = ", and ".join(reasons).capitalize()
+    options_list = [
+        (
+            "Change the anchor reference to an explicit package specifier "
+            f"without extras{" if they're not needed" if other_types else ''}."
+            if anchor
+            else "Remove the extras if they're not needed."
+        )
+    ]
+    if other_types:
+        options_list.append(
+            dedent("""\
+            Remove the constraints output type from this list, keep the package
+            specifier as it is in this list, and add the entire list of package
+            specifiers, stripped of extras, to either a new list or an existing
+            list that only has constraints output.
+            """)
+        )
+    options_text = (
+        dedent(
+            """\
+            You have several options for addressing this problem, including but
+            not limited to:
+
+            """
+        )
+        + "\n\n".join(
+            f"{i + 1}. {item}" for i, item in enumerate(options_list)
+        )
+        if len(options_list) > 1
+        else options_list[0]
+    )
+    return (
+        dedent(
+            f"""\
+            Packages in a constraints output may not have extras. {reason}, so
+            the extras cannot be automatically removed without potentially
+            affecting correctness. """
+        )
+        + options_text
+    )
 
 
 class ConstraintsWithExtrasHandler(Handler):
@@ -74,15 +127,21 @@ class ConstraintsWithExtrasHandler(Handler):
                         f"separate the constraints and {output_type} "
                         "dependency lists to preserve extras",
                     )
-            if context.output_types.keys() == {"constraints"} and not (
-                is_reference_anchor(anchor)
-            ):
+            other_types = context.output_types.keys() != {"constraints"}
+            if not other_types and not (is_reference_anchor(anchor)):
                 req.extras.clear()
                 warning.add_replacement(
                     span,
                     preserve_anchor(
                         quote_string(str(req), node.style), anchor
                     ),
+                )
+            else:
+                warning.add_agent_instructions(
+                    agent_instructions_constraints_with_extras(
+                        other_types=other_types,
+                        anchor=is_reference_anchor(anchor),
+                    )
                 )
 
     def handle_specific_item(

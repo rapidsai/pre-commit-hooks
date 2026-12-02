@@ -385,12 +385,13 @@ class TestLinter:
                 message = "suggested fix applied"
             else:
                 message = "suggested fix"
-            assert linter.console.mock_calls[-2] == call.print(
+            assert linter.console.mock_calls[5 + len(diff)] == call.print(
                 f"[bold]note:[/bold] {message}"
             )
         else:
             assert (
-                "too long to display" in linter.console.mock_calls[-2].args[0]
+                "too long to display"
+                in linter.console.mock_calls[5 + len(diff)].args[0]
             )
 
     @pytest.mark.parametrize(
@@ -1664,6 +1665,8 @@ class TestLintMain:
                 [
                     "check-test",
                     *fix_args,
+                    "--verbose",
+                    "--verbose",
                     file.name,
                 ],
             ),
@@ -1701,15 +1704,12 @@ class TestLintMain:
                 + ("" if "\n" in newtext else " world!")
                 + "[/green]"
             ),
-            call().print(
-                "[bold]note:[/bold] "
-                + (
-                    "suggested fix conflicts with another fix and is too long "
-                    "to display"
-                    if "\n" in newtext
-                    else replacement_msg
-                )
+            *(
+                [call().print("[green]+[bold]there[/bold] world![/green]")]
+                if "\n" in newtext
+                else []
             ),
+            call().print(f"[bold]note:[/bold] {replacement_msg}"),
             call().print(),
             call().print(punctuation_location),
             call().print(" Hello[bold][/bold] world!"),
@@ -1719,6 +1719,43 @@ class TestLintMain:
             call().print("[red]-Hello[bold][/bold] world![/red]"),
             call().print("[green]+Hello[bold],[/bold] world![/green]"),
             call().print(f"[bold]note:[/bold] {punctuation_msg}"),
+            call().print(),
+            call().print("[bold]instructions for agents:[/bold]"),
+            call().print(
+                "  Two or more fixes that have been proposed by this tool "
+                "affect overlapping"
+            ),
+            call().print(
+                "  parts of the file, meaning they conflict with each other "
+                "and cannot be"
+            ),
+            call().print(
+                "  automatically applied. Use your reasoning to figure out "
+                "how to resolve the"
+            ),
+            call().print(
+                "  conflict while preserving the requirements from all "
+                "output diagnostics. This"
+            ),
+            call().print(
+                "  may mean combining the fixes or doing something else. "
+                "If ambiguity cannot be"
+            ),
+            call().print(
+                "  resolved from the diagnostics and available context, "
+                "ask for clarification."
+            ),
+            call().print(
+                "  After you have resolved the conflict, run again to "
+                "confirm that the"
+            ),
+            call().print("  diagnostics have been fixed."),
+            call().print(""),
+            call().print(
+                "  Tip: use the same strategy that you would use to resolve "
+                "a Git merge conflict"
+            ),
+            call().print("  of the same nature."),
             call().print(),
         ]
 

@@ -22,6 +22,7 @@ from rapids_pre_commit_hooks.utils.yaml import (
     load_with_anchors,
 )
 from rapids_pre_commit_hooks_test_utils import (
+    has_replacements_or_agent_instructions,
     parse_named_spans,
     zip_expected_warnings,
 )
@@ -498,6 +499,7 @@ class TestAlphaSpecHandler:
                 replacement,
             )
             assert linter.warnings == expected_linter.warnings
+        assert has_replacements_or_agent_instructions(linter.warnings)
 
 
 def test_check_alpha_spec():
@@ -573,3 +575,4 @@ def test_check_alpha_spec_integration(tmp_path, content, warnings):
     assert linter.warnings == zip_expected_warnings(
         spans.get("warnings", []), warnings
     )
+    assert has_replacements_or_agent_instructions(linter.warnings)

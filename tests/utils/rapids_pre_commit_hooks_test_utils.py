@@ -436,3 +436,22 @@ def patch_environment(vars: "dict[str, Optional[str]]") -> "Any":
         {k: v for k, v in vars.items() if v is not None},
         clear=True,
     )
+
+
+def has_replacements_or_agent_instructions(
+    warnings: "LintWarning | list[LintWarning]",
+) -> bool:
+    if isinstance(warnings, LintWarning):
+        warnings = [warnings]
+    return all(
+        map(
+            lambda w: (
+                len(w.replacements) > 0
+                or (
+                    w.agent_instructions is not None
+                    and w.agent_instructions() != ""
+                )
+            ),
+            warnings,
+        )
+    )
