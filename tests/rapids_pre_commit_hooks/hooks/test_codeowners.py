@@ -370,19 +370,26 @@ def test_check_codeowners(content, warnings):
     assert linter.warnings == zip_expected_warnings(spans, warnings)
 
 
-def test_cmake_codeowners_must_come_after_cpp():
+def test_cmake_codeowners_must_come_after_cpp_and_python():
     content, spans = parse_named_spans(
         """\
         + CMakeLists.txt @rapidsai/cudf-cmake-codeowners
         : ~~~~~~~~~~~~~~0.warning
+        : ~~~~~~~~~~~~~~3.warning
         + **/cmake/ @rapidsai/cudf-cmake-codeowners
         : ~~~~~~~~~1.warning
+        : ~~~~~~~~~4.warning
         + *.cmake @rapidsai/cudf-cmake-codeowners
         : ~~~~~~~2.warning
+        : ~~~~~~~5.warning
         + cpp/ @rapidsai/cudf-cpp-codeowners
         : ~~~~0.notes.0
         : ~~~~1.notes.0
         : ~~~~2.notes.0
+        + python/ @rapidsai/cudf-python-codeowners
+        : ~~~~~~~3.notes.0
+        : ~~~~~~~4.notes.0
+        : ~~~~~~~5.notes.0
         """,
         root_type=list,
     )
@@ -395,18 +402,29 @@ def test_cmake_codeowners_must_come_after_cpp():
             ci=False,
             packaging=False,
             cpp=True,
-            python=False,
+            python=True,
             cmake=True,
         ),
     )
     assert linter.warnings == zip_expected_warnings(
         spans,
         [
-            {
-                "warning": f"file '{filename}' should come after 'cpp/'",
-                "notes": ["file 'cpp/' is here"],
-                "replacements": [],
-            }
-            for filename in ["CMakeLists.txt", "**/cmake/", "*.cmake"]
+            *(
+                {
+                    "warning": f"file '{filename}' should come after 'cpp/'",
+                    "notes": ["file 'cpp/' is here"],
+                    "replacements": [],
+                }
+                for filename in ["CMakeLists.txt", "**/cmake/", "*.cmake"]
+            ),
+            *(
+                {
+                    "warning": f"file '{filename}' should come after "
+                    "'python/'",
+                    "notes": ["file 'python/' is here"],
+                    "replacements": [],
+                }
+                for filename in ["CMakeLists.txt", "**/cmake/", "*.cmake"]
+            ),
         ],
     )
