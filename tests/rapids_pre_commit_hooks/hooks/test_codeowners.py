@@ -409,22 +409,12 @@ def test_cmake_codeowners_must_come_after_cpp_and_python():
     assert linter.warnings == zip_expected_warnings(
         spans,
         [
-            *(
-                {
-                    "warning": f"file '{filename}' should come after 'cpp/'",
-                    "notes": ["file 'cpp/' is here"],
-                    "replacements": [],
-                }
-                for filename in ["CMakeLists.txt", "**/cmake/", "*.cmake"]
-            ),
-            *(
-                {
-                    "warning": f"file '{filename}' should come after "
-                    "'python/'",
-                    "notes": ["file 'python/' is here"],
-                    "replacements": [],
-                }
-                for filename in ["CMakeLists.txt", "**/cmake/", "*.cmake"]
-            ),
+            {
+                "warning": f"file '{after}' should come after '{before}'",
+                "notes": [f"file '{before}' is here"],
+                "replacements": [],
+            }
+            for before in ["cpp/", "python/"]
+            for after in ["CMakeLists.txt", "**/cmake/", "*.cmake"]
         ],
     )
