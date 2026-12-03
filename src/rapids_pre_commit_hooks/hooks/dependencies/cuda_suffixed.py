@@ -74,113 +74,221 @@ matrix entry cuda_suffixed: "false".
 
 
 def agent_instructions_cuda_suffixed_common(
-    name: str, suffix: str, cuda_major: int
+    package: "CUDASuffixedHandler.SuspiciousSuffixedPackage",
 ) -> str:
     return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""\
 
 
-    Package "{name}{suffix}" is a RAPIDS package with a CUDA suffix but was
-    found in a "common" dependency list. Move it into a "specific" dependency
-    list with matrix entries cuda_suffixed: "true" and a cuda field matching
-    CUDA major version {cuda_major} (for example, "{cuda_major}.0" or
-    "{cuda_major}.*").
-    """)
+    Package "{package.req.name}" is a RAPIDS package with a CUDA suffix but
+    was found in a "common" dependency list. Move it into a "specific"
+    dependency list with matrix entries cuda_suffixed: "true" and a cuda
+    field matching CUDA major version {package.cuda_major}. For example:
+
+      - matrix:
+          cuda_suffixed: "true"
+          cuda: "{package.cuda_major}.*" # or "{package.cuda_major}.<cuda minor>"
+        packages:
+          - {quote_string(str(package.req), '"')}
+
+    If such a dependency list already exists, add the package to it. If not,
+    create it.
+    """)  # noqa: E501
 
 
-def agent_instructions_cuda_unsuffixed_common(name: str) -> str:
+def agent_instructions_cuda_unsuffixed_common(
+    package: "CUDASuffixedHandler.SuspiciousUnsuffixedPackage",
+) -> str:
+    req = Requirement(str(package.req))
+    req.name = package.package
+
     return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""\
 
 
-    Package "{name}" is a RAPIDS package with no CUDA suffix but was found in a
-    "common" dependency list. Move it into a "specific" dependency list with
-    matrix entry cuda_suffixed: "false".
+    Package "{package.package}" is a RAPIDS package with no CUDA suffix but
+    was found in a "common" dependency list. Move it into a "specific"
+    dependency list with matrix entry cuda_suffixed: "false". For example:
+
+      - matrix:
+          cuda_suffixed: "false"
+        packages:
+          - {quote_string(str(req), '"')}
+
+    If such a dependency list already exists, add the package to it. If not,
+    create it.
     """)
 
 
 def agent_instructions_cuda_suffixed_missing_field(
-    name: str, suffix: str, cuda_major: int
+    package: "CUDASuffixedHandler.SuspiciousSuffixedPackage",
 ) -> str:
     return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""\
 
 
-    Package "{name}{suffix}" is a RAPIDS package with a CUDA suffix but was
-    found in a "specific" dependency list with no cuda_suffixed matrix entry.
-    Move it into a "specific" dependency list with matrix entries
+    Package "{package.req.name}" is a RAPIDS package with a CUDA suffix but
+    was found in a "specific" dependency list with no cuda_suffixed matrix
+    entry. Move it into a "specific" dependency list with matrix entries
     cuda_suffixed: "true" and a cuda field matching CUDA major version
-    {cuda_major} (for example, "{cuda_major}.0" or "{cuda_major}.*").
-    """)
+    {package.cuda_major}. For example:
+
+      - matrix:
+          cuda_suffixed: "true"
+          cuda: "{package.cuda_major}.*" # or "{package.cuda_major}.<cuda minor>"
+        packages:
+          - {quote_string(str(package.req), '"')}
+
+    If such a dependency list already exists, add the package to it. If not,
+    create it.
+    """)  # noqa: E501
 
 
-def agent_instructions_cuda_unsuffixed_missing_field(name: str) -> str:
+def agent_instructions_cuda_unsuffixed_missing_field(
+    package: "CUDASuffixedHandler.SuspiciousUnsuffixedPackage",
+) -> str:
+    req = Requirement(str(package.req))
+    req.name = package.package
+
     return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""\
 
 
-    Package "{name}" is a RAPIDS package with no CUDA suffix but was found in a
-    "specific" dependency list with no cuda_suffixed matrix entry.
-    Move it into a "specific" dependency list with matrix entry
-    cuda_suffixed: "false".
+    Package "{package.package}" is a RAPIDS package with no CUDA suffix but
+    was found in a "specific" dependency list with no cuda_suffixed matrix
+    entry. Move it into a "specific" dependency list with matrix entry
+    cuda_suffixed: "false". For example:
+
+      - matrix:
+          cuda_suffixed: "false"
+        packages:
+          - {quote_string(str(req), '"')}
+
+    If such a dependency list already exists, add the package to it. If not,
+    create it.
     """)
 
 
 def agent_instructions_cuda_unsuffixed_reference_cuda_major(
-    name: str, cuda_major: int
+    package: "CUDASuffixedHandler.SuspiciousUnsuffixedPackage",
+    cuda_major: int,
 ) -> str:
+    req = Requirement(str(package.req))
+    req.name = f"{package.package}-cu{cuda_major}"
+
     return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""\
 
 
-    Package "{name}" is a RAPIDS package with no CUDA suffix but was found in a
-    "specific" dependency list with matrix entry cuda_suffixed: "true" and a
-    cuda field matching major version {cuda_major}. The package is also an
-    anchor reference, so it cannot be automatically fixed. Remove the anchor
-    reference and change it to "{name}-cu{cuda_major}" while keeping all other
-    parts of the requirement in place (version bounds, extras, and markers).
+    Package "{package.package}" is a RAPIDS package with no CUDA suffix but
+    was found in a "specific" dependency list with matrix entry
+    cuda_suffixed: "true" and a cuda field matching major version
+    {cuda_major}. The package is also an anchor reference, so it cannot be
+    automatically fixed. Remove the anchor reference and change it to
+    "{package.package}-cu{cuda_major}" while keeping all other parts of the
+    requirement in place (version bounds, extras, and markers). For example:
+
+      - matrix:
+          cuda_suffixed: "true"
+          cuda: "{cuda_major}.*" # or "{cuda_major}.<cuda minor>"
+        packages:
+          - {quote_string(str(req), '"')}
+
     """)
 
 
 def agent_instructions_cuda_unsuffixed_reference_no_cuda_major(
-    name: str,
+    package: "CUDASuffixedHandler.SuspiciousUnsuffixedPackage",
 ) -> str:
+    req = Requirement(str(package.req))
+    req.name = f"{package.package}-cu13"
+
     return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""\
 
 
-    Package "{name}" is a RAPIDS package with no CUDA suffix but was found in a
-    "specific" dependency list with matrix entry cuda_suffixed: "true" and no
-    cuda field (or an invalid cuda field). The package is also an anchor
-    reference, so it cannot be automatically fixed. Remove the anchor
-    reference, change it to "{name}-cu<cuda major>" while keeping all other
-    parts of the requirement in place (version bounds, extras, and markers),
+    Package "{package.package}" is a RAPIDS package with no CUDA suffix but
+    was found in a "specific" dependency list with matrix entry
+    cuda_suffixed: "true" and no cuda field (or an invalid cuda field). The
+    package is also an anchor reference, so it cannot be automatically
+    fixed. Remove the anchor reference, change it to
+    "{package.package}-cu<cuda major>" while keeping all other parts of the
+    requirement in place (version bounds, extras, and markers), and add a
+    cuda field (or fix the invalid cuda field) matching the CUDA major
+    version. For example, assuming CUDA major version 13:
+
+      - matrix:
+          cuda_suffixed: "true"
+          cuda: "13.*" # or "13.<cuda minor>"
+        packages:
+          - {quote_string(str(req), '"')}
+
+    """)
+
+
+def agent_instructions_cuda_suffixed_reference(
+    package: "CUDASuffixedHandler.SuspiciousSuffixedPackage",
+) -> str:
+    req = Requirement(str(package.req))
+    req.name = package.package
+
+    return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""\
+
+
+    Package "{package.req.name}" is a RAPIDS package with a CUDA suffix but
+    was found in a "specific" dependency list with matrix entry
+    cuda_suffixed: "false". The package is also an anchor reference, so it
+    cannot be automatically fixed. Remove the anchor reference and change
+    it to "{package.package}" while keeping all other parts of the
+    requirement in place (version bounds, extras, and markers). For example:
+
+      - matrix:
+          cuda_suffixed: "false"
+        packages:
+          - {quote_string(str(req), '"')}
+
+    """)
+
+
+def agent_instructions_cuda_major_missing(
+    package: "CUDASuffixedHandler.SuspiciousUnsuffixedPackage",
+) -> str:
+    req = Requirement(str(package.req))
+    req.name = f"{package.package}-cu13"
+
+    return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""\
+
+
+    Package "{package.package}" is a RAPIDS package with no CUDA suffix but
+    was found in a "specific" dependency list with matrix entry
+    cuda_suffixed: "true" and no cuda field (or an invalid cuda field).
+    Change it to "{package.package}-cu<cuda major>" while keeping all other
+    parts of the requirement in place (version bounds, extras, and markers)
     and add a cuda field (or fix the invalid cuda field) matching the CUDA
-    major version (for example, "13.0" or "13.*").
-    """)
+    major version. For example, assuming CUDA major version 13:
 
+      - matrix:
+          cuda_suffixed: "true"
+          cuda: "13.*" # or "13.<cuda minor>"
+        packages:
+          - {quote_string(str(req), '"')}
 
-def agent_instructions_cuda_suffixed_reference(name: str, suffix: str) -> str:
-    return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""\
-
-
-    Package "{name}{suffix}" is a RAPIDS package with a CUDA suffix but was
-    found in a "specific" dependency list with matrix entry cuda_suffixed:
-    "false". The package is also an anchor reference, so it cannot be
-    automatically fixed. Remove the anchor reference and change it to "{name}"
-    while keeping all other parts of the requirement in place (version bounds,
-    extras, and markers).
-    """)
-
-
-def agent_instructions_cuda_major_missing(name: str) -> str:
-    return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""\
-
-
-    Package "{name}" is a RAPIDS package with no CUDA suffix but was found in a
-    "specific" dependency list with matrix entry cuda_suffixed: "true" and no
-    cuda field (or an invalid cuda field). Change it to "{name}-cu<cuda major>"
-    while keeping all other parts of the requirement in place (version bounds,
-    extras, and markers) and add a cuda field (or fix the invalid cuda field)
-    matching the CUDA major version (for example, "13.0" or "13.*").
+    If such a dependency list already exists, add the package to it. If not,
+    create it.
     """)
 
 
 class CUDASuffixedHandler(Handler):
+    @dataclass
+    class SuspiciousSuffixedPackage:
+        req: "Requirement"
+        package: str
+        suffix: str
+        cuda_major: int
+        anchor: "Optional[Anchor]"
+        item: "yaml.ScalarNode"
+
+    @dataclass
+    class SuspiciousUnsuffixedPackage:
+        req: "Requirement"
+        package: str
+        anchor: "Optional[Anchor]"
+        item: "yaml.ScalarNode"
+
     @dataclass
     class CommonContext:
         common_key: "yaml.Node"
@@ -188,10 +296,10 @@ class CUDASuffixedHandler(Handler):
     @dataclass
     class CommonItemContext:
         has_python_output_type: bool = False
-        suspicious_suffixed_packages: "list[tuple[str, str, int, Optional[Anchor], yaml.ScalarNode]]" = field(  # noqa: E501
+        suspicious_suffixed_packages: "list[CUDASuffixedHandler.SuspiciousSuffixedPackage]" = field(  # noqa: E501
             default_factory=list
         )
-        suspicious_unsuffixed_packages: "list[tuple[str, Optional[Anchor], yaml.ScalarNode]]" = field(  # noqa: E501
+        suspicious_unsuffixed_packages: "list[CUDASuffixedHandler.SuspiciousUnsuffixedPackage]" = field(  # noqa: E501
             default_factory=list
         )
 
@@ -209,10 +317,10 @@ class CUDASuffixedHandler(Handler):
         cuda_suffixed: "Optional[bool]" = None
         cuda_node: "Optional[yaml.Node]" = None
         cuda_major: "Optional[int]" = None
-        suspicious_suffixed_packages: "list[tuple[str, str, int, Optional[Anchor], yaml.ScalarNode]]" = field(  # noqa: E501
+        suspicious_suffixed_packages: "list[CUDASuffixedHandler.SuspiciousSuffixedPackage]" = field(  # noqa: E501
             default_factory=list
         )
-        suspicious_unsuffixed_packages: "list[tuple[str, Optional[Anchor], yaml.ScalarNode]]" = field(  # noqa: E501
+        suspicious_unsuffixed_packages: "list[CUDASuffixedHandler.SuspiciousUnsuffixedPackage]" = field(  # noqa: E501
             default_factory=list
         )
 
@@ -259,21 +367,16 @@ class CUDASuffixedHandler(Handler):
         yield context
 
         if context.has_python_output_type:
-            for (
-                name,
-                suffix,
-                cuda_major,
-                anchor,
-                node,
-            ) in context.suspicious_suffixed_packages:
+            for suffixed in context.suspicious_suffixed_packages:
                 w = self.linter.add_warning(
-                    (node.start_mark.index, node.end_mark.index),
-                    f'package "{name}" in common dependency set',
+                    (
+                        suffixed.item.start_mark.index,
+                        suffixed.item.end_mark.index,
+                    ),
+                    f'package "{suffixed.package}" in common dependency set',
                 )
                 w.add_agent_instructions(
-                    agent_instructions_cuda_suffixed_common(
-                        name, suffix, cuda_major
-                    )
+                    agent_instructions_cuda_suffixed_common(suffixed)
                 )
                 w.add_note(
                     (
@@ -283,13 +386,16 @@ class CUDASuffixedHandler(Handler):
                     "place in a specific dependency set with "
                     'cuda_suffixed: "true" instead',
                 )
-            for name, anchor, node in context.suspicious_unsuffixed_packages:
+            for unsuffixed in context.suspicious_unsuffixed_packages:
                 w = self.linter.add_warning(
-                    (node.start_mark.index, node.end_mark.index),
-                    f'package "{name}" in common dependency set',
+                    (
+                        unsuffixed.item.start_mark.index,
+                        unsuffixed.item.end_mark.index,
+                    ),
+                    f'package "{unsuffixed.package}" in common dependency set',
                 )
                 w.add_agent_instructions(
-                    agent_instructions_cuda_unsuffixed_common(name)
+                    agent_instructions_cuda_unsuffixed_common(unsuffixed)
                 )
                 w.add_note(
                     (
@@ -313,20 +419,19 @@ class CUDASuffixedHandler(Handler):
             for matrices_item_context in context.matrices_item_contexts:
                 if matrices_item_context.cuda_suffixed is None:
                     for (
-                        name,
-                        suffix,
-                        cuda_major,
-                        anchor,
-                        node,
+                        suffixed
                     ) in matrices_item_context.suspicious_suffixed_packages:
                         w = self.linter.add_warning(
-                            (node.start_mark.index, node.end_mark.index),
-                            f'package "{name}" in specific dependency set '
-                            "with no cuda_suffixed field",
+                            (
+                                suffixed.item.start_mark.index,
+                                suffixed.item.end_mark.index,
+                            ),
+                            f'package "{suffixed.package}" in specific '
+                            "dependency set with no cuda_suffixed field",
                         )
                         w.add_agent_instructions(
                             agent_instructions_cuda_suffixed_missing_field(
-                                name, suffix, cuda_major
+                                suffixed
                             )
                         )
                         if matrices_item_context.matrix_node:
@@ -339,18 +444,20 @@ class CUDASuffixedHandler(Handler):
                                 'cuda_suffixed: "true" instead',
                             )
                     for (
-                        name,
-                        anchor,
-                        node,
+                        unsuffixed
                     ) in matrices_item_context.suspicious_unsuffixed_packages:
                         w = self.linter.add_warning(
-                            (node.start_mark.index, node.end_mark.index),
-                            f'package "{name}" in specific dependency set '
+                            (
+                                unsuffixed.item.start_mark.index,
+                                unsuffixed.item.end_mark.index,
+                            ),
+                            f'package "{unsuffixed.package}" in specific '
+                            "dependency set "
                             "with no cuda_suffixed field",
                         )
                         w.add_agent_instructions(
                             agent_instructions_cuda_unsuffixed_missing_field(
-                                name
+                                unsuffixed
                             )
                         )
                         if matrices_item_context.matrix_node:
@@ -364,62 +471,61 @@ class CUDASuffixedHandler(Handler):
                             )
                 elif matrices_item_context.cuda_suffixed:
                     if matrices_item_context.cuda_major:
-                        for (
-                            name,
-                            suffix,
-                            cuda_major,
-                            anchor,
-                            node,
-                        ) in (
+                        for suffixed in (
                             matrices_item_context.suspicious_suffixed_packages
                         ):
                             if (
-                                suffix
+                                suffixed.suffix
                                 != f"-cu{matrices_item_context.cuda_major}"
                             ):
                                 w = self.linter.add_warning(
                                     (
-                                        node.start_mark.index,
-                                        node.end_mark.index,
+                                        suffixed.item.start_mark.index,
+                                        suffixed.item.end_mark.index,
                                     ),
-                                    f'package "{name}" has wrong -cu* suffix',
+                                    f'package "{suffixed.package}" '
+                                    "has wrong -cu* suffix",
                                 )
-                                req = Requirement(node.value)
+                                req = suffixed.req
                                 req.name = (
-                                    f"{name}"
+                                    f"{suffixed.package}"
                                     f"-cu{matrices_item_context.cuda_major}"
                                 )
                                 w.add_replacement(
                                     (
-                                        node.start_mark.index,
-                                        node.end_mark.index,
+                                        suffixed.item.start_mark.index,
+                                        suffixed.item.end_mark.index,
                                     ),
                                     preserve_anchor(
-                                        quote_string(str(req), node.style),
-                                        anchor,
+                                        quote_string(
+                                            str(req), suffixed.item.style
+                                        ),
+                                        suffixed.anchor,
                                     ),
                                 )
                     for (
-                        name,
-                        anchor,
-                        node,
+                        unsuffixed
                     ) in matrices_item_context.suspicious_unsuffixed_packages:
                         w = self.linter.add_warning(
-                            (node.start_mark.index, node.end_mark.index),
-                            f'package "{name}" in specific dependency set '
-                            'with cuda_suffixed: "true"',
+                            (
+                                unsuffixed.item.start_mark.index,
+                                unsuffixed.item.end_mark.index,
+                            ),
+                            f'package "{unsuffixed.package}" in specific '
+                            'dependency set with cuda_suffixed: "true"',
                         )
-                        if is_reference_anchor(anchor):
+                        if is_reference_anchor(unsuffixed.anchor):
                             if matrices_item_context.cuda_major is not None:
                                 w.add_agent_instructions(
                                     agent_instructions_cuda_unsuffixed_reference_cuda_major(
-                                        name, matrices_item_context.cuda_major
+                                        unsuffixed,
+                                        matrices_item_context.cuda_major,
                                     )
                                 )
                             else:
                                 w.add_agent_instructions(
                                     agent_instructions_cuda_unsuffixed_reference_no_cuda_major(
-                                        name
+                                        unsuffixed
                                     )
                                 )
                             if matrices_item_context.matrix_node:
@@ -432,19 +538,28 @@ class CUDASuffixedHandler(Handler):
                                     'cuda_suffixed: "false" instead',
                                 )
                         elif matrices_item_context.cuda_major:
-                            req = Requirement(node.value)
+                            req = unsuffixed.req
                             req.name = (
-                                f"{name}-cu{matrices_item_context.cuda_major}"
+                                f"{unsuffixed.package}"
+                                f"-cu{matrices_item_context.cuda_major}"
                             )
                             w.add_replacement(
-                                (node.start_mark.index, node.end_mark.index),
+                                (
+                                    unsuffixed.item.start_mark.index,
+                                    unsuffixed.item.end_mark.index,
+                                ),
                                 preserve_anchor(
-                                    quote_string(str(req), node.style), anchor
+                                    quote_string(
+                                        str(req), unsuffixed.item.style
+                                    ),
+                                    unsuffixed.anchor,
                                 ),
                             )
                         else:
                             w.add_agent_instructions(
-                                agent_instructions_cuda_major_missing(name)
+                                agent_instructions_cuda_major_missing(
+                                    unsuffixed
+                                )
                             )
                             matrix_node = matrices_item_context.matrix_node
                             if matrix_node:
@@ -458,21 +573,21 @@ class CUDASuffixedHandler(Handler):
                                 )
                 else:
                     for (
-                        name,
-                        suffix,
-                        cuda_major,
-                        anchor,
-                        node,
+                        suffixed
                     ) in matrices_item_context.suspicious_suffixed_packages:
                         w = self.linter.add_warning(
-                            (node.start_mark.index, node.end_mark.index),
-                            f'package "{name}" in specific dependency set '
+                            (
+                                suffixed.item.start_mark.index,
+                                suffixed.item.end_mark.index,
+                            ),
+                            f'package "{suffixed.package}" in specific '
+                            "dependency set "
                             'with cuda_suffixed: "false"',
                         )
-                        if is_reference_anchor(anchor):
+                        if is_reference_anchor(suffixed.anchor):
                             w.add_agent_instructions(
                                 agent_instructions_cuda_suffixed_reference(
-                                    name, suffix
+                                    suffixed
                                 )
                             )
                             if matrices_item_context.matrix_node:
@@ -485,12 +600,18 @@ class CUDASuffixedHandler(Handler):
                                     'cuda_suffixed: "true" instead',
                                 )
                         else:
-                            req = Requirement(node.value)
-                            req.name = name
+                            req = suffixed.req
+                            req.name = suffixed.package
                             w.add_replacement(
-                                (node.start_mark.index, node.end_mark.index),
+                                (
+                                    suffixed.item.start_mark.index,
+                                    suffixed.item.end_mark.index,
+                                ),
                                 preserve_anchor(
-                                    quote_string(str(req), node.style), anchor
+                                    quote_string(
+                                        str(req), suffixed.item.style
+                                    ),
+                                    suffixed.anchor,
                                 ),
                             )
 
@@ -570,7 +691,9 @@ class CUDASuffixedHandler(Handler):
 
         if req.name in cuda_suffixed_packages:
             packages_context.parent_context.suspicious_unsuffixed_packages.append(
-                (req.name, anchor, item)
+                CUDASuffixedHandler.SuspiciousUnsuffixedPackage(
+                    req, req.name, anchor, item
+                )
             )
         elif (
             match := re.search(
@@ -579,7 +702,8 @@ class CUDASuffixedHandler(Handler):
             )
         ) and match.group("package") in cuda_suffixed_packages:
             packages_context.parent_context.suspicious_suffixed_packages.append(
-                (
+                CUDASuffixedHandler.SuspiciousSuffixedPackage(
+                    req,
                     match.group("package"),
                     match.group("suffix"),
                     int(match.group("cuda_major")),

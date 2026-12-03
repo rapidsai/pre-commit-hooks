@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
+from packaging.requirements import Requirement
 
 from rapids_pre_commit_hooks import Linter
 from rapids_pre_commit_hooks.hooks.dependencies.cuda_suffixed import (
@@ -164,12 +165,15 @@ class TestCUDASuffixedHandler:
         ) as item_context:
             item_context.has_python_output_type = has_python_output_type
             item_context.suspicious_suffixed_packages.extend(
-                (
+                CUDASuffixedHandler.SuspiciousSuffixedPackage(
+                    Requirement(
+                        (item := find_yaml_node_for_span(composed, span)).value
+                    ),
                     name,
                     "-cu12",
                     12,
                     None,
-                    find_yaml_node_for_span(composed, span),
+                    item,
                 )
                 for name, span in zip(
                     suffixed_names,
@@ -178,10 +182,13 @@ class TestCUDASuffixedHandler:
                 )
             )
             item_context.suspicious_unsuffixed_packages.extend(
-                (
+                CUDASuffixedHandler.SuspiciousUnsuffixedPackage(
+                    Requirement(
+                        (item := find_yaml_node_for_span(composed, span)).value
+                    ),
                     name,
                     None,
-                    find_yaml_node_for_span(composed, span),
+                    item,
                 )
                 for name, span in zip(
                     unsuffixed_names,
@@ -934,12 +941,17 @@ class TestCUDASuffixedHandler:
                 cuda_suffixed=cuda_suffixed,
                 cuda_major=cuda_major,
                 suspicious_suffixed_packages=[
-                    (
+                    CUDASuffixedHandler.SuspiciousSuffixedPackage(
+                        Requirement(
+                            (
+                                item := find_yaml_node_for_span(composed, span)
+                            ).value
+                        ),
                         name,
                         suffix,
                         cuda_major,
                         anchor,
-                        find_yaml_node_for_span(composed, span),
+                        item,
                     )
                     for (name, suffix, cuda_major, anchor), span in zip(
                         suffixed_names,
@@ -948,7 +960,16 @@ class TestCUDASuffixedHandler:
                     )
                 ],
                 suspicious_unsuffixed_packages=[
-                    (name, anchor, find_yaml_node_for_span(composed, span))
+                    CUDASuffixedHandler.SuspiciousUnsuffixedPackage(
+                        Requirement(
+                            (
+                                item := find_yaml_node_for_span(composed, span)
+                            ).value
+                        ),
+                        name,
+                        anchor,
+                        item,
+                    )
                     for (name, anchor), span in zip(
                         unsuffixed_names,
                         spans.get("unsuffixed", []),
@@ -1255,7 +1276,8 @@ class TestCUDASuffixedHandler:
             handler.handle_package(context, anchor, package_node)
 
         assert context.parent_context.suspicious_suffixed_packages == [
-            (
+            CUDASuffixedHandler.SuspiciousSuffixedPackage(
+                Requirement(requirement),
                 name,
                 suffix,
                 cuda_major,
@@ -1265,7 +1287,10 @@ class TestCUDASuffixedHandler:
             for (name, suffix, cuda_major) in suffixed_names
         ]
         assert context.parent_context.suspicious_unsuffixed_packages == [
-            (name, anchor, package_node) for name in unsuffixed_names
+            CUDASuffixedHandler.SuspiciousUnsuffixedPackage(
+                Requirement(requirement), name, anchor, package_node
+            )
+            for name in unsuffixed_names
         ]
 
 
