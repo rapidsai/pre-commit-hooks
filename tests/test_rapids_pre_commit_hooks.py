@@ -9,7 +9,7 @@ from unittest.mock import Mock, call, patch
 import pytest
 
 from rapids_pre_commit_hooks import (
-    BinaryFileWarning,
+    BinaryFileError,
     Lines,
     Linter,
     LintMain,
@@ -1846,8 +1846,8 @@ class TestLintMain:
                 ],
             ),
             patch("rapids_pre_commit_hooks.Linter", mock_linter),
-            pytest.warns(
-                BinaryFileWarning,
+            pytest.raises(
+                BinaryFileError,
                 match=r"^Refusing to run text linter on binary file .*\.$",
             ),
         ):
