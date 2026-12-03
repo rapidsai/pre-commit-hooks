@@ -8,7 +8,6 @@ import dataclasses
 import functools
 import os
 import re
-import warnings
 from typing import ParamSpec, TYPE_CHECKING
 
 from rich.console import Console
@@ -44,7 +43,7 @@ def agent_instructions(
     return instructions
 
 
-class BinaryFileWarning(Warning):
+class BinaryFileError(RuntimeError):
     pass
 
 
@@ -559,12 +558,10 @@ class ExecutionContext(contextlib.AbstractContextManager):
             with open(file, newline="") as f:
                 try:
                     content = f.read()
-                except UnicodeDecodeError:
-                    warnings.warn(
-                        f"Refusing to run text linter on binary file {file}.",
-                        BinaryFileWarning,
-                    )
-                    continue
+                except UnicodeDecodeError as e:
+                    raise BinaryFileError(
+                        f"Refusing to run text linter on binary file {file}."
+                    ) from e
 
             linter = Linter(file, content, self.warning_name)
             for check in self.checks:
