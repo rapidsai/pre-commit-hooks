@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (c) 2024-2026, NVIDIA CORPORATION.
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
 import contextlib
@@ -52,45 +52,47 @@ def git_repo(tmp_path):
 
 @pytest.fixture(scope="session")
 def committed_hooks_repo(tmpdir_factory):
-    hooks_repo = git.Repo(HOOKS_REPO_DIR)
-    changed_files = {
-        *chain.from_iterable(
-            (
-                *((f.a_path,) if f.a_path is not None else ()),
-                *((f.b_path,) if f.b_path is not None else ()),
-            )
-            for f in hooks_repo.head.commit.diff(other=None)
-        ),
-        *hooks_repo.untracked_files,
-    }
-    if any(changed_files):
-        new_repo_dir = tmpdir_factory.mktemp("hooks_repo")
-        new_repo = git.Repo.init(new_repo_dir, initial_branch="main")
-        with new_repo.config_writer() as w:
-            w.set_value("user", "name", "RAPIDS Test Fixtures")
-            w.set_value("user", "email", "testfixtures@rapids.ai")
-        new_repo.create_remote("origin", hooks_repo.git_dir).fetch(
-            hooks_repo.head.commit.hexsha, depth=1
-        )
-        new_repo.git.checkout(hooks_repo.head.commit.hexsha)
-
-        for file in changed_files:
-            (new_repo_dir / file).dirpath().ensure(dir=True)
-            try:
-                shutil.copy(
-                    HOOKS_REPO_DIR / file,
-                    new_repo_dir / file,
-                    follow_symlinks=False,
+    with git.Repo(HOOKS_REPO_DIR) as hooks_repo:
+        changed_files = {
+            *chain.from_iterable(
+                (
+                    *((f.a_path,) if f.a_path is not None else ()),
+                    *((f.b_path,) if f.b_path is not None else ()),
                 )
-            except FileNotFoundError:
-                os.remove(new_repo_dir / file)
-                new_repo.index.remove(file)
-            else:
-                new_repo.index.add(file)
-        commit = new_repo.index.commit("Update with uncommitted changes")
-        return (new_repo.git_dir, commit.hexsha)
-    else:
-        return (hooks_repo.git_dir, hooks_repo.head.commit.hexsha)
+                for f in hooks_repo.head.commit.diff(other=None)
+            ),
+            *hooks_repo.untracked_files,
+        }
+        if any(changed_files):
+            new_repo_dir = tmpdir_factory.mktemp("hooks_repo")
+            with git.Repo.init(
+                new_repo_dir, initial_branch="main"
+            ) as new_repo:
+                with new_repo.config_writer() as w:
+                    w.set_value("user", "name", "RAPIDS Test Fixtures")
+                    w.set_value("user", "email", "testfixtures@rapids.ai")
+                new_repo.create_remote("origin", hooks_repo.git_dir).fetch(
+                    hooks_repo.head.commit.hexsha, depth=1
+                )
+                new_repo.git.checkout(hooks_repo.head.commit.hexsha)
+
+                for file in changed_files:
+                    (new_repo_dir / file).dirpath().ensure(dir=True)
+                    try:
+                        shutil.copy(
+                            HOOKS_REPO_DIR / file,
+                            new_repo_dir / file,
+                            follow_symlinks=False,
+                        )
+                    except FileNotFoundError:
+                        os.remove(new_repo_dir / file)
+                        new_repo.index.remove(file)
+                    else:
+                        new_repo.index.add(file)
+                new_repo.index.commit("Update with uncommitted changes")
+                yield new_repo
+        else:
+            yield hooks_repo
 
 
 @pytest.mark.parametrize(
@@ -117,8 +119,6 @@ def test_pre_commit(
                     if top == dirpath
                     else os.path.join(os.path.relpath(dirpath, top), filename)
                 )
-
-    hooks_repo, hooks_commit = committed_hooks_repo
 
     example_dir = os.path.join(EXAMPLES_DIR, hook_name, expected_status)
     main_dir = os.path.join(example_dir, "main")
@@ -154,8 +154,8 @@ def test_pre_commit(
             dedent(
                 f"""
                 repos:
-                - repo: "{hooks_repo}"
-                  rev: "{hooks_commit}"
+                - repo: "{committed_hooks_repo.git_dir}"
+                  rev: "{committed_hooks_repo.head.commit.hexsha}"
                   hooks:
                     - id: {hook_name}
                       {args_text}
