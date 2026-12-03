@@ -33,6 +33,9 @@ whose purpose may not be obvious. See
 `rapids_pre_commit_hooks_test_utils.parse_named_spans()` as an example of such
 an exception.
 
+Whenever a `git.Repo` is created, it must be used as a context manager to
+ensure that it is properly closed at completion time.
+
 ## `dependencies.yaml` hooks
 `dependencies.yaml` is the file format used by
 [rapids-dependency-file-generator](https://github.com/rapidsai/dependency-file-generator).

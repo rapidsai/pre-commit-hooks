@@ -21,4 +21,7 @@ kebab-case (`name-of-test`).
 
 Test files generally do not require type annotations.
 
+Whenever a `git.Repo` is created, it must be used as a context manager to
+ensure that it is properly closed at completion time.
+
 When in doubt, follow the existing code conventions present in the tests.
