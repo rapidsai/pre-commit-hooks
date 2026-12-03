@@ -41,15 +41,6 @@ def set_cwd(cwd):
         os.chdir(old_cwd)
 
 
-@pytest.fixture
-def git_repo(tmp_path):
-    repo = git.Repo.init(tmp_path, initial_branch="main")
-    with repo.config_writer() as w:
-        w.set_value("user", "name", "RAPIDS Test Fixtures")
-        w.set_value("user", "email", "testfixtures@rapids.ai")
-    return repo
-
-
 @pytest.fixture(scope="session")
 def committed_hooks_repo(tmpdir_factory):
     with git.Repo(HOOKS_REPO_DIR) as hooks_repo:

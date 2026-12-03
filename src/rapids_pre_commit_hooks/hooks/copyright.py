@@ -1012,18 +1012,13 @@ def check_copyright(
     return the_check
 
 
-@contextlib.contextmanager
-def get_repository() -> "Generator[git.Repo | None]":
+def get_repository() -> "contextlib.AbstractContextManager[git.Repo | None]":
     import git
 
-    ctx: "contextlib.AbstractContextManager[git.Repo | None]"
     try:
-        repo = ctx = git.Repo()
+        return git.Repo()
     except git.InvalidGitRepositoryError:
-        repo = None
-        ctx = contextlib.nullcontext()
-    with ctx:
-        yield repo
+        return contextlib.nullcontext()
 
 
 def main() -> None:
