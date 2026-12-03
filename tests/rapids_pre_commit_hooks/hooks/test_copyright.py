@@ -3855,9 +3855,8 @@ def test_check_copyright(
     with (
         mock_repo_cwd(),
         mock_target_branch_upstream_commit(target_branch),
-        patch("git.Repo", Mock(return_value=git_repo)),
     ):
-        copyright_checker = copyright.check_copyright(mock_args)
+        copyright_checker = copyright.check_copyright(mock_args, git_repo)
 
     linter = Linter(filename, file_contents(contents), "verify-copyright")
     with mock_apply_copyright_check() as apply_copyright_check:
@@ -3874,3 +3873,35 @@ def test_check_copyright(
                 old_filename,
                 None if old_contents is None else file_contents(old_contents),
             )
+
+
+@pytest.mark.parametrize(
+    ["raise_error"],
+    [
+        pytest.param(False, id="success"),
+        pytest.param(True, id="exception"),
+    ],
+)
+def test_get_repository(git_repo, raise_error):
+    context = (
+        pytest.raises(RuntimeError, match="check failed")
+        if raise_error
+        else contextlib.nullcontext()
+    )
+    with (
+        patch("git.Repo", return_value=git_repo),
+        patch.object(git_repo, "close", wraps=git_repo.close) as close,
+    ):
+        with context:
+            with copyright.get_repository() as repo:
+                assert repo is git_repo
+                close.assert_not_called()
+                if raise_error:
+                    raise RuntimeError("check failed")
+        close.assert_called_once_with()
+
+
+def test_get_repository_outside_git():
+    with patch("git.Repo", side_effect=git.InvalidGitRepositoryError):
+        with copyright.get_repository() as repo:
+            assert repo is None

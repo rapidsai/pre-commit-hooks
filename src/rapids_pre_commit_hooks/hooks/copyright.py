@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import argparse
+import contextlib
 import dataclasses
 import datetime
 import functools
@@ -973,14 +974,8 @@ def find_blob(
 
 
 def check_copyright(
-    args: "argparse.Namespace",
+    args: "argparse.Namespace", repo: "git.Repo | None"
 ) -> "Callable[[Linter, argparse.Namespace], None]":
-    import git
-
-    try:
-        repo = git.Repo()
-    except git.InvalidGitRepositoryError:
-        repo = None
     changed_files = get_changed_files(repo, args)
 
     def the_check(linter: "Linter", args: "argparse.Namespace") -> None:
@@ -1015,6 +1010,20 @@ def check_copyright(
         )
 
     return the_check
+
+
+@contextlib.contextmanager
+def get_repository() -> "Generator[git.Repo | None]":
+    import git
+
+    ctx: "contextlib.AbstractContextManager[git.Repo | None]"
+    try:
+        repo = ctx = git.Repo()
+    except git.InvalidGitRepositoryError:
+        repo = None
+        ctx = contextlib.nullcontext()
+    with ctx:
+        yield repo
 
 
 def main() -> None:
@@ -1058,8 +1067,8 @@ def main() -> None:
         help="content of SPDX-License-Identifier header",
         default="Apache-2.0",
     )
-    with m.execute() as ctx:
-        ctx.add_check(check_copyright(ctx.args))
+    with get_repository() as repo, m.execute() as ctx:
+        ctx.add_check(check_copyright(ctx.args, repo))
 
 
 if __name__ == "__main__":
