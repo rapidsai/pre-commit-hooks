@@ -12,6 +12,7 @@ from rapids_pre_commit_hooks.utils.dependencies_yaml import (
     traverse_dependencies_yaml,
 )
 from rapids_pre_commit_hooks_test_utils import (
+    has_replacements_or_agent_instructions,
     parse_named_spans,
     zip_expected_warnings,
 )
@@ -475,3 +476,4 @@ def test_constraints_with_extras(content, warnings):
     assert linter.warnings == zip_expected_warnings(
         spans.get("warnings", []), warnings
     )
+    assert has_replacements_or_agent_instructions(linter.warnings)

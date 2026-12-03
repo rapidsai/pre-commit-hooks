@@ -9,6 +9,7 @@ import functools
 import os
 import re
 import warnings
+from textwrap import dedent
 from typing import ParamSpec, TYPE_CHECKING
 
 from rich.console import Console
@@ -232,6 +233,7 @@ class Linter:
         )
 
         verbose = self.verbose_output(args)
+        any_conflict = False
 
         for warning in sorted_warnings:
             self._print_note("warning", warning.span, warning.msg)
@@ -246,6 +248,9 @@ class Linter:
                     self._NEWLINE_RE.search(replacement.newtext) is not None
                     or replacement.span[1] > line_span[1]
                 )
+
+                if replacement.conflict:
+                    any_conflict = True
 
                 if args.fix:
                     if replacement.conflict:
@@ -290,6 +295,11 @@ class Linter:
 
             if warning.agent_instructions is not None:
                 self.print_agent_instructions(args, warning.agent_instructions)
+
+        if any_conflict:
+            self.print_agent_instructions(
+                args, self.agent_instructions_conflicting_fixes
+            )
 
         self.print_suppressed_agent_instrutions()
 
@@ -536,6 +546,22 @@ class Linter:
                     "Run again with AI_AGENT=1 to see detailed instructions "
                     "for agents."
                 )
+
+    def agent_instructions_conflicting_fixes(self) -> str:
+        return dedent("""\
+        Two or more fixes that have been proposed by this tool affect
+        overlapping parts of the file, meaning they conflict with each other
+        and cannot be automatically applied. Use your reasoning to figure out
+        how to resolve the conflict while preserving the requirements from all
+        output diagnostics. This may mean combining the fixes or doing
+        something else. If ambiguity cannot be resolved from the diagnostics
+        and available context, ask for clarification. After you have resolved
+        the conflict, run again to confirm that the diagnostics have been
+        fixed.
+
+        Tip: use the same strategy that you would use to resolve a Git merge
+        conflict of the same nature.
+        """)
 
 
 class ExecutionContext(contextlib.AbstractContextManager):

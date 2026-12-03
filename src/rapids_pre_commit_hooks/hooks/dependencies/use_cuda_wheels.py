@@ -4,6 +4,7 @@
 import contextlib
 import re
 from dataclasses import dataclass, field
+from textwrap import dedent
 from typing import Any, Optional, TYPE_CHECKING
 
 from packaging.requirements import InvalidRequirement, Requirement
@@ -12,7 +13,7 @@ from ...utils.dependencies_yaml import (
     Handler,
     is_python_output_type,
 )
-from ...utils.yaml import Anchor, is_reference_anchor
+from ...utils.yaml import Anchor, is_reference_anchor, quote_string
 
 if TYPE_CHECKING:
     import argparse
@@ -72,7 +73,86 @@ def is_cupy_ctk_package(req: "Requirement") -> bool:
     )
 
 
+AGENT_INSTRUCTIONS_PRELUDE = """\
+RAPIDS projects use some CUDA packages which have their own wheels. However,
+there are some contexts (such as devcontainers) in which we do not want to use
+the wheels and instead use the packages supplied by the system. RAPIDS
+dependencies have a convention that packages built in an environment with CUDA
+wheels have matrix entry use_cuda_wheels: "true", and packages built in an
+environment in which we use the system CUDA packages have matrix entry
+use_cuda_wheels: "false".
+"""
+
+
+def agent_instructions_cuda_wheels_common(
+    package: "UseCUDAWheelsHandler.SuspiciousPackage",
+) -> str:
+    return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""
+
+
+    Package "{package.name}" is a CUDA wheel but was included in a "common"
+    dependency list. Move it to a "specific" dependency list with matrix entry
+    use_cuda_wheels: "true". For example:
+
+      - matrix:
+          use_cuda_wheels: "true"
+        packages:
+          - {quote_string(str(package.req), '"')}
+
+    If such a dependency list already exists, add the package to it. If not,
+    create it.
+    """)
+
+
+def agent_instructions_cuda_wheels_use_cuda_wheels_false(
+    package: "UseCUDAWheelsHandler.SuspiciousPackage",
+) -> str:
+    return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""
+
+
+    Package "{package.name}" is a CUDA wheel but was included in a "specific"
+    dependency list with matrix entry use_cuda_wheels: "false". Move it to a
+    "specific" dependency list with matrix entry use_cuda_wheels: "true".
+    For example:
+
+      - matrix:
+          use_cuda_wheels: "true"
+        packages:
+          - {quote_string(str(package.req), '"')}
+
+    If such a dependency list already exists, add the package to it. If not,
+    create it.
+    """)
+
+
+def agent_instructions_cuda_wheels_no_use_cuda_wheels(
+    package: "UseCUDAWheelsHandler.SuspiciousPackage",
+) -> str:
+    return AGENT_INSTRUCTIONS_PRELUDE + dedent(f"""
+
+
+    Package "{package.name}" is a CUDA wheel but was included in a "specific"
+    dependency list with no use_cuda_wheels matrix entry. Move it to a
+    "specific" dependency list with matrix entry use_cuda_wheels: "true".
+    For example:
+
+      - matrix:
+          use_cuda_wheels: "true"
+        packages:
+          - {quote_string(str(package.req), '"')}
+
+    If such a dependency list already exists, add the package to it. If not,
+    create it.
+    """)
+
+
 class UseCUDAWheelsHandler(Handler):
+    @dataclass
+    class SuspiciousPackage:
+        item: "yaml.ScalarNode"
+        req: "Requirement"
+        name: str
+
     @dataclass
     class CommonContext:
         common_key: "yaml.Node"
@@ -80,10 +160,10 @@ class UseCUDAWheelsHandler(Handler):
     @dataclass
     class CommonOrMatricesItemContext:
         has_python_output_type: bool = False
-        has_use_cuda_wheels: bool = False
+        use_cuda_wheels: "Optional[bool]" = None
         use_cuda_wheels_node: "Optional[yaml.Node]" = None
-        suspicious_packages: "list[tuple[yaml.Node, str]]" = field(
-            default_factory=list
+        suspicious_packages: "list[UseCUDAWheelsHandler.SuspiciousPackage]" = (
+            field(default_factory=list)
         )
 
     @dataclass
@@ -132,10 +212,16 @@ class UseCUDAWheelsHandler(Handler):
         yield context
 
         if context.has_python_output_type:
-            for node, name in context.suspicious_packages:
+            for package in context.suspicious_packages:
                 w = self.linter.add_warning(
-                    (node.start_mark.index, node.end_mark.index),
-                    f'package "{name}" in common dependency set',
+                    (
+                        package.item.start_mark.index,
+                        package.item.end_mark.index,
+                    ),
+                    f'package "{package.name}" in common dependency set',
+                )
+                w.add_agent_instructions(
+                    agent_instructions_cuda_wheels_common(package)
                 )
                 w.add_note(
                     (
@@ -174,14 +260,24 @@ class UseCUDAWheelsHandler(Handler):
         self,
         context: "UseCUDAWheelsHandler.CommonOrMatricesItemContext",
     ) -> None:
-        if context.has_use_cuda_wheels:
+        if context.use_cuda_wheels:
             return
-        for node, name in context.suspicious_packages:
+        for package in context.suspicious_packages:
             w = self.linter.add_warning(
-                (node.start_mark.index, node.end_mark.index),
-                f'package "{name}" in specific dependency set without '
+                (package.item.start_mark.index, package.item.end_mark.index),
+                f'package "{package.name}" in specific dependency set without '
                 'use_cuda_wheels: "true"',
             )
+            if context.use_cuda_wheels is None:
+                w.add_agent_instructions(
+                    agent_instructions_cuda_wheels_no_use_cuda_wheels(package)
+                )
+            else:
+                w.add_agent_instructions(
+                    agent_instructions_cuda_wheels_use_cuda_wheels_false(
+                        package
+                    )
+                )
             if context.use_cuda_wheels_node:
                 w.add_note(
                     (
@@ -210,7 +306,9 @@ class UseCUDAWheelsHandler(Handler):
         if key.value == "use_cuda_wheels":
             matrix_context.use_cuda_wheels_node = value
             if value.value == "true":
-                matrix_context.has_use_cuda_wheels = True
+                matrix_context.use_cuda_wheels = True
+            elif value.value == "false":
+                matrix_context.use_cuda_wheels = False
 
     def handle_packages(
         self,
@@ -230,7 +328,7 @@ class UseCUDAWheelsHandler(Handler):
         self,
         packages_context: "UseCUDAWheelsHandler.PackagesContext",
         anchor: "Optional[Anchor]",  # noqa: ARG002
-        item: "yaml.Node",
+        item: "yaml.ScalarNode",
     ) -> None:
         if packages_context.packages_is_reference_anchor:
             return
@@ -241,9 +339,9 @@ class UseCUDAWheelsHandler(Handler):
             return
         if is_nvidia_library_package(req):
             packages_context.parent_context.suspicious_packages.append(
-                (item, req.name)
+                self.SuspiciousPackage(item, req, req.name)
             )
         elif is_cupy_ctk_package(req):
             packages_context.parent_context.suspicious_packages.append(
-                (item, f"{req.name}[ctk]")
+                self.SuspiciousPackage(item, req, f"{req.name}[ctk]")
             )

@@ -12,6 +12,7 @@ from rapids_pre_commit_hooks_test_utils import (
     ParseError,
     ParseWarning,
     find_yaml_node_for_span,
+    has_replacements_or_agent_instructions,
     parse_named_spans,
     patch_environment,
     zip_expected_warnings,
@@ -982,3 +983,77 @@ def test_find_yaml_node_for_span(content, node_lambda):
 def test_patch_environment():
     with patch_environment({"ADDED": "1", "EMPTY": "", "DELETED": None}):
         assert os.environ == {"ADDED": "1", "EMPTY": ""}
+
+
+@pytest.mark.parametrize(
+    ["warnings", "expected"],
+    [
+        pytest.param(
+            LintWarning((0, 0), "", replacements=[Replacement((0, 0), "")]),
+            True,
+            id="replacements",
+        ),
+        pytest.param(
+            LintWarning((0, 0), "", agent_instructions=lambda: "instructions"),
+            True,
+            id="agent-instructions",
+        ),
+        pytest.param(
+            LintWarning(
+                (0, 0),
+                "",
+                agent_instructions=lambda: "instructions",
+                replacements=[Replacement((0, 0), "")],
+            ),
+            True,
+            id="both",
+        ),
+        pytest.param(
+            LintWarning((0, 0), ""),
+            False,
+            id="neither",
+        ),
+        pytest.param(
+            LintWarning((0, 0), "", agent_instructions=lambda: ""),
+            False,
+            id="empty-instructions",
+        ),
+        pytest.param(
+            [
+                LintWarning(
+                    (0, 0), "", agent_instructions=lambda: "instructions"
+                ),
+                LintWarning(
+                    (0, 0), "", replacements=[Replacement((0, 0), "")]
+                ),
+            ],
+            True,
+            id="list-all",
+        ),
+        pytest.param(
+            [
+                LintWarning(
+                    (0, 0), "", agent_instructions=lambda: "instructions"
+                ),
+                LintWarning((0, 0), ""),
+            ],
+            False,
+            id="list-some",
+        ),
+        pytest.param(
+            [
+                LintWarning((0, 0), ""),
+                LintWarning((0, 0), ""),
+            ],
+            False,
+            id="list-none",
+        ),
+        pytest.param(
+            [],
+            True,
+            id="list-empty",
+        ),
+    ],
+)
+def test_has_replacements_or_agent_instructions(warnings, expected):
+    assert has_replacements_or_agent_instructions(warnings) == expected

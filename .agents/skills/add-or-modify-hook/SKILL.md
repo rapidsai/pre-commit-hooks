@@ -77,7 +77,11 @@ Unit tests and some integration tests for hooks can be found in
 In most cases, `zip_expected_warnings()` should be used to construct a list of
 expected warnings from the named spans and the parallel warning metadata, both
 of which should come from the test parameterization. Agent instructions do not
-need to be included in these test parameterizations.
+need to be included in these test parameterizations. However, all warnings that
+are issued without replacements should have agent instructions so that an agent
+can fix the issue instead, and all warnings created in a test should be checked
+for either replacements or agent instructions with
+`rapids_pre_commit_hooks_test_utils.has_replacements_or_agent_instructions()`.
 
 ### YAML Tests
 Tests that operate on YAML text should use

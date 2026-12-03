@@ -17,6 +17,7 @@ from freezegun import freeze_time
 from rapids_pre_commit_hooks.hooks import copyright
 from rapids_pre_commit_hooks import Lines, Linter
 from rapids_pre_commit_hooks_test_utils import (
+    has_replacements_or_agent_instructions,
     parse_named_spans,
     patch_environment,
     zip_expected_warnings,
@@ -2849,6 +2850,7 @@ def test_apply_copyright_check(
         git_repo, linter, mock_args, change_type, old_filename, old_content
     )
     assert linter.warnings == zip_expected_warnings(spans, expected_warnings)
+    assert has_replacements_or_agent_instructions(linter.warnings)
 
 
 @pytest.fixture

@@ -8,7 +8,10 @@ import tomlkit
 
 from rapids_pre_commit_hooks.hooks import pyproject_license
 from rapids_pre_commit_hooks import LintWarning, Linter, Replacement
-from rapids_pre_commit_hooks_test_utils import parse_named_spans
+from rapids_pre_commit_hooks_test_utils import (
+    has_replacements_or_agent_instructions,
+    parse_named_spans,
+)
 
 
 @pytest.mark.parametrize(
@@ -316,3 +319,4 @@ def test_check_pyproject_license(
             )
         ]
     )
+    assert has_replacements_or_agent_instructions(linter.warnings)
