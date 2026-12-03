@@ -167,7 +167,10 @@ class TestUseCUDAWheelsHandler:
             ) as item_context:
                 item_context.has_python_output_type = has_python_output_type
                 item_context.suspicious_packages.extend(
-                    zip(
+                    UseCUDAWheelsHandler.SuspiciousPackage(
+                        node, Requirement(node.value), name
+                    )
+                    for node, name in zip(
                         (
                             find_yaml_node_for_span(composed, span)
                             for span in spans.get("packages", [])
@@ -326,7 +329,10 @@ class TestUseCUDAWheelsHandler:
                     else None
                 )
                 matrices_item_context.suspicious_packages.extend(
-                    zip(
+                    UseCUDAWheelsHandler.SuspiciousPackage(
+                        node, Requirement(node.value), name
+                    )
+                    for node, name in zip(
                         (
                             find_yaml_node_for_span(composed, span)
                             for span in spans.get("packages", [])
@@ -620,7 +626,13 @@ class TestUseCUDAWheelsHandler:
         )
         handler.handle_package(packages_context, anchor, package_node)
         assert packages_context.parent_context.suspicious_packages == (
-            [(package_node, expected_name)] if expected_node else []
+            [
+                UseCUDAWheelsHandler.SuspiciousPackage(
+                    package_node, Requirement(content), expected_name
+                )
+            ]
+            if expected_node
+            else []
         )
 
 

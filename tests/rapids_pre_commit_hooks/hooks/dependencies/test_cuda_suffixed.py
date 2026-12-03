@@ -166,14 +166,12 @@ class TestCUDASuffixedHandler:
             item_context.has_python_output_type = has_python_output_type
             item_context.suspicious_suffixed_packages.extend(
                 CUDASuffixedHandler.SuspiciousSuffixedPackage(
-                    Requirement(
-                        (item := find_yaml_node_for_span(composed, span)).value
-                    ),
+                    (item := find_yaml_node_for_span(composed, span)),
+                    Requirement(item.value),
                     name,
                     "-cu12",
                     12,
                     None,
-                    item,
                 )
                 for name, span in zip(
                     suffixed_names,
@@ -183,12 +181,10 @@ class TestCUDASuffixedHandler:
             )
             item_context.suspicious_unsuffixed_packages.extend(
                 CUDASuffixedHandler.SuspiciousUnsuffixedPackage(
-                    Requirement(
-                        (item := find_yaml_node_for_span(composed, span)).value
-                    ),
+                    (item := find_yaml_node_for_span(composed, span)),
+                    Requirement(item.value),
                     name,
                     None,
-                    item,
                 )
                 for name, span in zip(
                     unsuffixed_names,
@@ -942,16 +938,12 @@ class TestCUDASuffixedHandler:
                 cuda_major=cuda_major,
                 suspicious_suffixed_packages=[
                     CUDASuffixedHandler.SuspiciousSuffixedPackage(
-                        Requirement(
-                            (
-                                item := find_yaml_node_for_span(composed, span)
-                            ).value
-                        ),
+                        (item := find_yaml_node_for_span(composed, span)),
+                        Requirement(item.value),
                         name,
                         suffix,
                         cuda_major,
                         anchor,
-                        item,
                     )
                     for (name, suffix, cuda_major, anchor), span in zip(
                         suffixed_names,
@@ -961,14 +953,10 @@ class TestCUDASuffixedHandler:
                 ],
                 suspicious_unsuffixed_packages=[
                     CUDASuffixedHandler.SuspiciousUnsuffixedPackage(
-                        Requirement(
-                            (
-                                item := find_yaml_node_for_span(composed, span)
-                            ).value
-                        ),
+                        (item := find_yaml_node_for_span(composed, span)),
+                        Requirement(item.value),
                         name,
                         anchor,
-                        item,
                     )
                     for (name, anchor), span in zip(
                         unsuffixed_names,
@@ -1277,18 +1265,18 @@ class TestCUDASuffixedHandler:
 
         assert context.parent_context.suspicious_suffixed_packages == [
             CUDASuffixedHandler.SuspiciousSuffixedPackage(
+                package_node,
                 Requirement(requirement),
                 name,
                 suffix,
                 cuda_major,
                 anchor,
-                package_node,
             )
             for (name, suffix, cuda_major) in suffixed_names
         ]
         assert context.parent_context.suspicious_unsuffixed_packages == [
             CUDASuffixedHandler.SuspiciousUnsuffixedPackage(
-                Requirement(requirement), name, anchor, package_node
+                package_node, Requirement(requirement), name, anchor
             )
             for name in unsuffixed_names
         ]

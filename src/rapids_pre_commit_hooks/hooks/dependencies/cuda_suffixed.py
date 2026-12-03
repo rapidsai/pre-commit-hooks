@@ -275,19 +275,19 @@ def agent_instructions_cuda_major_missing(
 class CUDASuffixedHandler(Handler):
     @dataclass
     class SuspiciousSuffixedPackage:
+        item: "yaml.ScalarNode"
         req: "Requirement"
         package: str
         suffix: str
         cuda_major: int
         anchor: "Optional[Anchor]"
-        item: "yaml.ScalarNode"
 
     @dataclass
     class SuspiciousUnsuffixedPackage:
+        item: "yaml.ScalarNode"
         req: "Requirement"
         package: str
         anchor: "Optional[Anchor]"
-        item: "yaml.ScalarNode"
 
     @dataclass
     class CommonContext:
@@ -692,7 +692,7 @@ class CUDASuffixedHandler(Handler):
         if req.name in cuda_suffixed_packages:
             packages_context.parent_context.suspicious_unsuffixed_packages.append(
                 CUDASuffixedHandler.SuspiciousUnsuffixedPackage(
-                    req, req.name, anchor, item
+                    item, req, req.name, anchor
                 )
             )
         elif (
@@ -703,11 +703,11 @@ class CUDASuffixedHandler(Handler):
         ) and match.group("package") in cuda_suffixed_packages:
             packages_context.parent_context.suspicious_suffixed_packages.append(
                 CUDASuffixedHandler.SuspiciousSuffixedPackage(
+                    item,
                     req,
                     match.group("package"),
                     match.group("suffix"),
                     int(match.group("cuda_major")),
                     anchor,
-                    item,
                 )
             )
