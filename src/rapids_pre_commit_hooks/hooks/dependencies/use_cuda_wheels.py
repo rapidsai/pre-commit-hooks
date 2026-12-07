@@ -72,6 +72,20 @@ def is_cupy_ctk_package(req: "Requirement") -> bool:
     )
 
 
+def is_numba_cuda_mlir_package_with_cu_extras(
+    req: "Requirement",
+) -> "set[str]":
+    """If package is numba-cuda-mlir, return any cu* extras. Otherwise,
+    return empty set."""
+    if req.name == "numba-cuda-mlir":
+        return {
+            g.group()
+            for e in req.extras
+            if (g := re.search(r"^cu[0-9]+$", e)) is not None
+        }
+    return set()
+
+
 class UseCUDAWheelsHandler(Handler):
     @dataclass
     class CommonContext:
@@ -246,4 +260,8 @@ class UseCUDAWheelsHandler(Handler):
         elif is_cupy_ctk_package(req):
             packages_context.parent_context.suspicious_packages.append(
                 (item, f"{req.name}[ctk]")
+            )
+        elif cu_extras := is_numba_cuda_mlir_package_with_cu_extras(req):
+            packages_context.parent_context.suspicious_packages.append(
+                (item, f"{req.name}[{','.join(sorted(cu_extras))}]")
             )

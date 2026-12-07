@@ -10,6 +10,7 @@ from rapids_pre_commit_hooks import Linter
 from rapids_pre_commit_hooks.hooks.dependencies.use_cuda_wheels import (
     UseCUDAWheelsHandler,
     is_cupy_ctk_package,
+    is_numba_cuda_mlir_package_with_cu_extras,
     is_nvidia_library_package,
 )
 from rapids_pre_commit_hooks.utils import dependencies_yaml
@@ -70,6 +71,33 @@ def test_is_nvidia_library_package(name, expected_result):
 )
 def test_is_cupy_ctk_package(name, expected_result):
     assert is_cupy_ctk_package(Requirement(name)) == expected_result
+
+
+@pytest.mark.parametrize(
+    ["name", "expected_result"],
+    [
+        pytest.param("other-package", set(), id="other-package"),
+        pytest.param("numba-cuda-mlir", set(), id="numba-cuda-mlir-no-extras"),
+        pytest.param(
+            "numba-cuda-mlir[other-extra]",
+            set(),
+            id="numba-cuda-mlir-other-extras",
+        ),
+        pytest.param(
+            "numba-cuda-mlir[cu12]", {"cu12"}, id="numba-cuda-mlir-cu-extras"
+        ),
+        pytest.param(
+            "numba-cuda-mlir[cu13,other-extra,cu12]",
+            {"cu12", "cu13"},
+            id="numba-cuda-mlir-many-extras",
+        ),
+    ],
+)
+def test_is_numba_cuda_mlir_package_with_cu_extras(name, expected_result):
+    assert (
+        is_numba_cuda_mlir_package_with_cu_extras(Requirement(name))
+        == expected_result
+    )
 
 
 class TestUseCUDAWheelsHandler:
@@ -599,6 +627,22 @@ class TestUseCUDAWheelsHandler:
                 True,
                 "cuda-toolkit",
                 id="anchor-reference",
+            ),
+            pytest.param(
+                "numba-cuda-mlir",
+                None,
+                False,
+                False,
+                None,
+                id="numba-cuda-mlir-no-extras",
+            ),
+            pytest.param(
+                "numba-cuda-mlir[cu13,other-extra,cu12]",
+                None,
+                False,
+                True,
+                "numba-cuda-mlir[cu12,cu13]",
+                id="numba-cuda-mlir-many-extras",
             ),
         ],
     )
