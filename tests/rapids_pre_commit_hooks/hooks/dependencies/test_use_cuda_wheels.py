@@ -32,20 +32,32 @@ from rapids_pre_commit_hooks_test_utils import (
 @pytest.mark.parametrize(
     ["name", "expected_result"],
     [
-        pytest.param("cuda-toolkit", True, id="cuda-toolkit"),
-        pytest.param("cuda-toolkit[cufile]", True, id="cuda-toolkit-extra"),
-        pytest.param("cuda-toolkit-cu12", False, id="cuda-toolkit-cu12"),
-        pytest.param("nvidia-curand", True, id="nvidia-curand"),
-        pytest.param("nvidia-curand-cu12", True, id="nvidia-curand-cu12"),
-        pytest.param("nvidia-curand-cu13", True, id="nvidia-curand-cu13"),
+        pytest.param("cuda-toolkit", "cuda-toolkit", id="cuda-toolkit"),
         pytest.param(
-            "nvidia-curand-cu13a", False, id="nvidia-curand-cu13-suffix"
+            "cuda-toolkit[cufile]",
+            "cuda-toolkit",
+            id="cuda-toolkit-extra",
+        ),
+        pytest.param("cuda-toolkit-cu12", None, id="cuda-toolkit-cu12"),
+        pytest.param("nvidia-curand", "nvidia-curand", id="nvidia-curand"),
+        pytest.param(
+            "nvidia-curand-cu12",
+            "nvidia-curand-cu12",
+            id="nvidia-curand-cu12",
         ),
         pytest.param(
-            "anvidia-curand-cu13", False, id="nvidia-curand-cu13-prefix"
+            "nvidia-curand-cu13",
+            "nvidia-curand-cu13",
+            id="nvidia-curand-cu13",
         ),
-        pytest.param("other-package", False, id="other-package"),
-        pytest.param("other-package-cu13", False, id="other-package-cu13"),
+        pytest.param(
+            "nvidia-curand-cu13a", None, id="nvidia-curand-cu13-suffix"
+        ),
+        pytest.param(
+            "anvidia-curand-cu13", None, id="nvidia-curand-cu13-prefix"
+        ),
+        pytest.param("other-package", None, id="other-package"),
+        pytest.param("other-package-cu13", None, id="other-package-cu13"),
     ],
 )
 def test_is_nvidia_library_package(name, expected_result):
@@ -55,21 +67,33 @@ def test_is_nvidia_library_package(name, expected_result):
 @pytest.mark.parametrize(
     ["name", "expected_result"],
     [
-        pytest.param("cupy-cuda12x[ctk]", True, id="cupy-cuda12x-ctk"),
-        pytest.param("cupy-cuda13x[ctk]", True, id="cupy-cuda13x-ctk"),
         pytest.param(
-            "cupy-cuda12x[ctk,other]", True, id="cupy-cuda12x-ctk-and-other"
+            "cupy-cuda12x[ctk]",
+            "cupy-cuda12x[ctk]",
+            id="cupy-cuda12x-ctk",
         ),
         pytest.param(
-            "cupy-cuda12x[other,ctk]", True, id="cupy-cuda12x-other-and-ctk"
+            "cupy-cuda13x[ctk]",
+            "cupy-cuda13x[ctk]",
+            id="cupy-cuda13x-ctk",
         ),
-        pytest.param("cupy-cuda12x[other]", False, id="cupy-cuda12x-other"),
         pytest.param(
-            "cupy-cuda12x[ctk-other]", False, id="cupy-cuda12x-false-ctk"
+            "cupy-cuda12x[ctk,other]",
+            "cupy-cuda12x[ctk]",
+            id="cupy-cuda12x-ctk-and-other",
         ),
-        pytest.param("cupy-cuda12x", False, id="cupy-cuda12x-no-extras"),
-        pytest.param("other-package", False, id="other-package"),
-        pytest.param("other-package[ctk]", False, id="other-package-ctk"),
+        pytest.param(
+            "cupy-cuda12x[other,ctk]",
+            "cupy-cuda12x[ctk]",
+            id="cupy-cuda12x-other-and-ctk",
+        ),
+        pytest.param("cupy-cuda12x[other]", None, id="cupy-cuda12x-other"),
+        pytest.param(
+            "cupy-cuda12x[ctk-other]", None, id="cupy-cuda12x-false-ctk"
+        ),
+        pytest.param("cupy-cuda12x", None, id="cupy-cuda12x-no-extras"),
+        pytest.param("other-package", None, id="other-package"),
+        pytest.param("other-package[ctk]", None, id="other-package-ctk"),
     ],
 )
 def test_is_cupy_ctk_package(name, expected_result):
@@ -79,29 +103,31 @@ def test_is_cupy_ctk_package(name, expected_result):
 @pytest.mark.parametrize(
     ["name", "expected_result"],
     [
-        pytest.param("other-package", set(), id="other-package"),
-        pytest.param("numba-cuda-mlir", set(), id="numba-cuda-mlir-no-extras"),
+        pytest.param("other-package", None, id="other-package"),
+        pytest.param("numba-cuda-mlir", None, id="numba-cuda-mlir-no-extras"),
         pytest.param(
             "numba-cuda-mlir[other-extra]",
-            set(),
+            None,
             id="numba-cuda-mlir-other-extras",
         ),
         pytest.param(
-            "numba-cuda-mlir[cu12]", {"cu12"}, id="numba-cuda-mlir-cu-extras"
+            "numba-cuda-mlir[cu12]",
+            "numba-cuda-mlir[cu12]",
+            id="numba-cuda-mlir-cu-extras",
         ),
         pytest.param(
             "numba-cuda-mlir[cu13,other-extra,cu12]",
-            {"cu12", "cu13"},
+            "numba-cuda-mlir[cu12,cu13]",
             id="numba-cuda-mlir-many-extras",
         ),
         pytest.param(
             "cuda-core[cu12]",
-            {"cu12"},
+            "cuda-core[cu12]",
             id="cuda-core-cu-extras",
         ),
         pytest.param(
             "dask-cuda[cu12]",
-            {"cu12"},
+            "dask-cuda[cu12]",
             id="dask-cuda-cu-extras",
         ),
     ],
@@ -113,11 +139,19 @@ def test_package_with_cu_extras(name, expected_result):
 @pytest.mark.parametrize(
     ["name", "expected_result"],
     [
-        pytest.param("cuda-tile[tileiras]", True, id="tileiras"),
-        pytest.param("cuda-tile[other,tileiras]", True, id="multiple-extras"),
-        pytest.param("cuda-tile", False, id="no-extras"),
-        pytest.param("cuda-tile[other]", False, id="other-extra"),
-        pytest.param("other-package[tileiras]", False, id="other-package"),
+        pytest.param(
+            "cuda-tile[tileiras]",
+            "cuda-tile[tileiras]",
+            id="tileiras",
+        ),
+        pytest.param(
+            "cuda-tile[other,tileiras]",
+            "cuda-tile[tileiras]",
+            id="multiple-extras",
+        ),
+        pytest.param("cuda-tile", None, id="no-extras"),
+        pytest.param("cuda-tile[other]", None, id="other-extra"),
+        pytest.param("other-package[tileiras]", None, id="other-package"),
     ],
 )
 def test_is_cuda_tile_tileiras_package(name, expected_result):
@@ -127,11 +161,15 @@ def test_is_cuda_tile_tileiras_package(name, expected_result):
 @pytest.mark.parametrize(
     ["name", "expected_result"],
     [
-        pytest.param("cuda-bindings[all]", True, id="all"),
-        pytest.param("cuda-bindings[other,all]", True, id="multiple-extras"),
-        pytest.param("cuda-bindings", False, id="no-extras"),
-        pytest.param("cuda-bindings[other]", False, id="other-extra"),
-        pytest.param("other-package[all]", False, id="other-package"),
+        pytest.param("cuda-bindings[all]", "cuda-bindings[all]", id="all"),
+        pytest.param(
+            "cuda-bindings[other,all]",
+            "cuda-bindings[all]",
+            id="multiple-extras",
+        ),
+        pytest.param("cuda-bindings", None, id="no-extras"),
+        pytest.param("cuda-bindings[other]", None, id="other-extra"),
+        pytest.param("other-package[all]", None, id="other-package"),
     ],
 )
 def test_is_cuda_bindings_all_package(name, expected_result):
@@ -142,24 +180,32 @@ def test_is_cuda_bindings_all_package(name, expected_result):
     ["name", "expected_result"],
     [
         pytest.param(
-            "nvidia-nvimgcodec-cu12[nvjpeg]", {"nvjpeg"}, id="nvjpeg"
+            "nvidia-nvimgcodec-cu12[nvjpeg]",
+            "nvidia-nvimgcodec-cu12[nvjpeg]",
+            id="nvjpeg",
         ),
         pytest.param(
-            "nvidia-nvimgcodec-cu13[nvtiff]", {"nvtiff"}, id="nvtiff"
+            "nvidia-nvimgcodec-cu13[nvtiff]",
+            "nvidia-nvimgcodec-cu13[nvtiff]",
+            id="nvtiff",
         ),
-        pytest.param("nvidia-nvimgcodec-cu12[all]", {"all"}, id="all"),
+        pytest.param(
+            "nvidia-nvimgcodec-cu12[all]",
+            "nvidia-nvimgcodec-cu12[all]",
+            id="all",
+        ),
         pytest.param(
             "nvidia-nvimgcodec-cu13[nvjpeg,other,nvtiff,all]",
-            {"nvjpeg", "nvtiff", "all"},
+            "nvidia-nvimgcodec-cu13[all,nvjpeg,nvtiff]",
             id="multiple-extras",
         ),
-        pytest.param("nvidia-nvimgcodec-cu12", set(), id="no-extras"),
-        pytest.param("nvidia-nvimgcodec-cu12[other]", set(), id="other-extra"),
-        pytest.param("nvidia-nvimgcodec[nvjpeg]", set(), id="no-cuda-suffix"),
+        pytest.param("nvidia-nvimgcodec-cu12", None, id="no-extras"),
+        pytest.param("nvidia-nvimgcodec-cu12[other]", None, id="other-extra"),
+        pytest.param("nvidia-nvimgcodec[nvjpeg]", None, id="no-cuda-suffix"),
         pytest.param(
-            "nvidia-nvimgcodec-cu12x[all]", set(), id="invalid-suffix"
+            "nvidia-nvimgcodec-cu12x[all]", None, id="invalid-suffix"
         ),
-        pytest.param("other-package[all]", set(), id="other-package"),
+        pytest.param("other-package[all]", None, id="other-package"),
     ],
 )
 def test_is_nvidia_nvimgcodec_package_with_extras(name, expected_result):
