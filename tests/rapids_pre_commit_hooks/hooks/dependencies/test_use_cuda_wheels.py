@@ -10,8 +10,11 @@ from rapids_pre_commit_hooks import Linter
 from rapids_pre_commit_hooks.hooks.dependencies.use_cuda_wheels import (
     UseCUDAWheelsHandler,
     is_cupy_ctk_package,
-    is_numba_cuda_mlir_package_with_cu_extras,
+    is_cuda_bindings_all_package,
+    is_cuda_tile_tileiras_package,
     is_nvidia_library_package,
+    is_nvidia_nvimgcodec_package_with_extras,
+    is_package_with_cu_extras,
 )
 from rapids_pre_commit_hooks.utils import dependencies_yaml
 from rapids_pre_commit_hooks.utils.yaml import (
@@ -91,11 +94,77 @@ def test_is_cupy_ctk_package(name, expected_result):
             {"cu12", "cu13"},
             id="numba-cuda-mlir-many-extras",
         ),
+        pytest.param(
+            "cuda-core[cu12]",
+            {"cu12"},
+            id="cuda-core-cu-extras",
+        ),
+        pytest.param(
+            "dask-cuda[cu12]",
+            {"cu12"},
+            id="dask-cuda-cu-extras",
+        ),
     ],
 )
-def test_is_numba_cuda_mlir_package_with_cu_extras(name, expected_result):
+def test_package_with_cu_extras(name, expected_result):
+    assert is_package_with_cu_extras(Requirement(name)) == expected_result
+
+
+@pytest.mark.parametrize(
+    ["name", "expected_result"],
+    [
+        pytest.param("cuda-tile[tileiras]", True, id="tileiras"),
+        pytest.param("cuda-tile[other,tileiras]", True, id="multiple-extras"),
+        pytest.param("cuda-tile", False, id="no-extras"),
+        pytest.param("cuda-tile[other]", False, id="other-extra"),
+        pytest.param("other-package[tileiras]", False, id="other-package"),
+    ],
+)
+def test_is_cuda_tile_tileiras_package(name, expected_result):
+    assert is_cuda_tile_tileiras_package(Requirement(name)) == expected_result
+
+
+@pytest.mark.parametrize(
+    ["name", "expected_result"],
+    [
+        pytest.param("cuda-bindings[all]", True, id="all"),
+        pytest.param("cuda-bindings[other,all]", True, id="multiple-extras"),
+        pytest.param("cuda-bindings", False, id="no-extras"),
+        pytest.param("cuda-bindings[other]", False, id="other-extra"),
+        pytest.param("other-package[all]", False, id="other-package"),
+    ],
+)
+def test_is_cuda_bindings_all_package(name, expected_result):
+    assert is_cuda_bindings_all_package(Requirement(name)) == expected_result
+
+
+@pytest.mark.parametrize(
+    ["name", "expected_result"],
+    [
+        pytest.param(
+            "nvidia-nvimgcodec-cu12[nvjpeg]", {"nvjpeg"}, id="nvjpeg"
+        ),
+        pytest.param(
+            "nvidia-nvimgcodec-cu13[nvtiff]", {"nvtiff"}, id="nvtiff"
+        ),
+        pytest.param("nvidia-nvimgcodec-cu12[all]", {"all"}, id="all"),
+        pytest.param(
+            "nvidia-nvimgcodec-cu13[nvjpeg,other,nvtiff,all]",
+            {"nvjpeg", "nvtiff", "all"},
+            id="multiple-extras",
+        ),
+        pytest.param("nvidia-nvimgcodec-cu12", set(), id="no-extras"),
+        pytest.param("nvidia-nvimgcodec-cu12[other]", set(), id="other-extra"),
+        pytest.param("nvidia-nvimgcodec[nvjpeg]", set(), id="no-cuda-suffix"),
+        pytest.param(
+            "nvidia-nvimgcodec-cu12x[all]", set(), id="invalid-suffix"
+        ),
+        pytest.param("other-package[all]", set(), id="other-package"),
+    ],
+)
+def test_is_nvidia_nvimgcodec_package_with_extras(name, expected_result):
     assert (
-        is_numba_cuda_mlir_package_with_cu_extras(Requirement(name))
+        is_nvidia_nvimgcodec_package_with_extras(Requirement(name))
         == expected_result
     )
 
@@ -643,6 +712,38 @@ class TestUseCUDAWheelsHandler:
                 True,
                 "numba-cuda-mlir[cu12,cu13]",
                 id="numba-cuda-mlir-many-extras",
+            ),
+            pytest.param(
+                "cuda-core[cu12]",
+                None,
+                False,
+                True,
+                "cuda-core[cu12]",
+                id="cuda-core-cu-extras",
+            ),
+            pytest.param(
+                "cuda-tile[other,tileiras]",
+                None,
+                False,
+                True,
+                "cuda-tile[tileiras]",
+                id="cuda-tile-tileiras",
+            ),
+            pytest.param(
+                "cuda-bindings[all,other]",
+                None,
+                False,
+                True,
+                "cuda-bindings[all]",
+                id="cuda-bindings-all",
+            ),
+            pytest.param(
+                "nvidia-nvimgcodec-cu12[nvtiff,other,nvjpeg,all]",
+                None,
+                False,
+                True,
+                "nvidia-nvimgcodec-cu12[all,nvjpeg,nvtiff]",
+                id="nvimgcodec-extras",
             ),
         ],
     )

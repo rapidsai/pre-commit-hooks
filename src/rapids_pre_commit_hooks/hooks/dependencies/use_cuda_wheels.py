@@ -72,17 +72,39 @@ def is_cupy_ctk_package(req: "Requirement") -> bool:
     )
 
 
-def is_numba_cuda_mlir_package_with_cu_extras(
+def is_package_with_cu_extras(
     req: "Requirement",
 ) -> "set[str]":
-    """If package is numba-cuda-mlir, return any cu* extras. Otherwise,
-    return empty set."""
-    if req.name == "numba-cuda-mlir":
+    """If package is one that installs CUDA wheels with cu* extras, return any
+    cu* extras. Otherwise, return empty set."""
+
+    packages = {
+        "cuda-core",
+        "dask-cuda",
+        "numba-cuda-mlir",
+    }
+    if req.name in packages:
         return {
             g.group()
             for e in req.extras
             if (g := re.search(r"^cu[0-9]+$", e)) is not None
         }
+    return set()
+
+
+def is_cuda_tile_tileiras_package(req: "Requirement") -> bool:
+    return req.name == "cuda-tile" and "tileiras" in req.extras
+
+
+def is_cuda_bindings_all_package(req: "Requirement") -> bool:
+    return req.name == "cuda-bindings" and "all" in req.extras
+
+
+def is_nvidia_nvimgcodec_package_with_extras(req: "Requirement") -> "set[str]":
+    """If package is nvidia-nvimgcodec-cu*[nvjpeg,nvtiff,all], return the
+    extras. Otherwise, return empty set."""
+    if re.search(r"^nvidia-nvimgcodec-cu[0-9]+$", req.name):
+        return req.extras & {"nvjpeg", "nvtiff", "all"}
     return set()
 
 
@@ -261,7 +283,19 @@ class UseCUDAWheelsHandler(Handler):
             packages_context.parent_context.suspicious_packages.append(
                 (item, f"{req.name}[ctk]")
             )
-        elif cu_extras := is_numba_cuda_mlir_package_with_cu_extras(req):
+        elif cu_extras := is_package_with_cu_extras(req):
             packages_context.parent_context.suspicious_packages.append(
                 (item, f"{req.name}[{','.join(sorted(cu_extras))}]")
+            )
+        elif is_cuda_tile_tileiras_package(req):
+            packages_context.parent_context.suspicious_packages.append(
+                (item, f"{req.name}[tileiras]")
+            )
+        elif is_cuda_bindings_all_package(req):
+            packages_context.parent_context.suspicious_packages.append(
+                (item, f"{req.name}[all]")
+            )
+        elif extras := is_nvidia_nvimgcodec_package_with_extras(req):
+            packages_context.parent_context.suspicious_packages.append(
+                (item, f"{req.name}[{','.join(sorted(extras))}]")
             )
