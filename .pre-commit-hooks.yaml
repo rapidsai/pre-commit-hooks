@@ -44,6 +44,7 @@
   description: make sure RAPIDS version is not hard-coded in files
   entry: verify-hardcoded-version
   language: python
+  types: [text]
   exclude: |
     (?x)
       (^|/)devcontainer[.]json$|
