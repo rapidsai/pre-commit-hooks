@@ -2851,15 +2851,6 @@ def test_apply_copyright_check(
     assert linter.warnings == zip_expected_warnings(spans, expected_warnings)
 
 
-@pytest.fixture
-def git_repo(tmp_path):
-    repo = git.Repo.init(tmp_path, initial_branch="main")
-    with repo.config_writer() as w:
-        w.set_value("user", "name", "RAPIDS Test Fixtures")
-        w.set_value("user", "email", "testfixtures@rapids.ai")
-    return repo
-
-
 @pytest.mark.parametrize(
     [
         "target_branch_arg",
@@ -2981,13 +2972,12 @@ def test_get_target_branch_upstream_commit(git_repo):
             Mock(return_value=branch),
         )
 
-    # fmt: off
-    with tempfile.TemporaryDirectory() as remote_dir_1, \
-         tempfile.TemporaryDirectory() as remote_dir_2:
-        # fmt: on
-        remote_repo_1 = git.Repo.init(remote_dir_1, initial_branch="main")
-        remote_repo_2 = git.Repo.init(remote_dir_2, initial_branch="main")
-
+    with (
+        tempfile.TemporaryDirectory() as remote_dir_1,
+        tempfile.TemporaryDirectory() as remote_dir_2,
+        git.Repo.init(remote_dir_1, initial_branch="main") as remote_repo_1,
+        git.Repo.init(remote_dir_2, initial_branch="main") as remote_repo_2,
+    ):
         remote_1_main = remote_repo_1.head.reference
 
         write_file(remote_repo_1, "file1.txt", "File 1")
@@ -3020,7 +3010,10 @@ def test_get_target_branch_upstream_commit(git_repo):
         remote_repo_1.index.commit(
             "Update file1.txt",
             commit_date=datetime.datetime(
-                2024, 2, 1, tzinfo=datetime.timezone.utc,
+                2024,
+                2,
+                1,
+                tzinfo=datetime.timezone.utc,
             ),
         )
 
@@ -3043,7 +3036,10 @@ def test_get_target_branch_upstream_commit(git_repo):
         remote_repo_1.index.commit(
             "Update file3.txt",
             commit_date=datetime.datetime(
-                2025, 1, 1, tzinfo=datetime.timezone.utc,
+                2025,
+                1,
+                1,
+                tzinfo=datetime.timezone.utc,
             ),
         )
 
@@ -3057,7 +3053,10 @@ def test_get_target_branch_upstream_commit(git_repo):
         remote_repo_1.index.commit(
             "Update file4.txt",
             commit_date=datetime.datetime(
-                2024, 1, 1, tzinfo=datetime.timezone.utc,
+                2024,
+                1,
+                1,
+                tzinfo=datetime.timezone.utc,
             ),
         )
 
@@ -3071,7 +3070,10 @@ def test_get_target_branch_upstream_commit(git_repo):
         remote_repo_1.index.commit(
             "Update file7.txt",
             commit_date=datetime.datetime(
-                2024, 1, 1, tzinfo=datetime.timezone.utc,
+                2024,
+                1,
+                1,
+                tzinfo=datetime.timezone.utc,
             ),
         )
 
@@ -3092,7 +3094,10 @@ def test_get_target_branch_upstream_commit(git_repo):
         remote_repo_2.index.commit(
             "Update file3.txt",
             commit_date=datetime.datetime(
-                2024, 1, 1, tzinfo=datetime.timezone.utc,
+                2024,
+                1,
+                1,
+                tzinfo=datetime.timezone.utc,
             ),
         )
 
@@ -3106,7 +3111,10 @@ def test_get_target_branch_upstream_commit(git_repo):
         remote_repo_2.index.commit(
             "Update file4.txt",
             commit_date=datetime.datetime(
-                2025, 1, 1, tzinfo=datetime.timezone.utc,
+                2025,
+                1,
+                1,
+                tzinfo=datetime.timezone.utc,
             ),
         )
 
@@ -3120,28 +3128,40 @@ def test_get_target_branch_upstream_commit(git_repo):
         remote_repo_2.index.commit("Update file5.txt")
 
         with mock_target_branch(None):
-            assert copyright.get_target_branch_upstream_commit(
-                git_repo, Mock(),
-            ) is None
+            assert (
+                copyright.get_target_branch_upstream_commit(
+                    git_repo,
+                    Mock(),
+                )
+                is None
+            )
 
         with mock_target_branch("branch-1"):
-            assert copyright.get_target_branch_upstream_commit(
-                git_repo, Mock(),
-            ) is None
+            assert (
+                copyright.get_target_branch_upstream_commit(
+                    git_repo,
+                    Mock(),
+                )
+                is None
+            )
 
         remote_1 = git_repo.create_remote(
-            "unconventional/remote/name/1", remote_dir_1,
+            "unconventional/remote/name/1",
+            remote_dir_1,
         )
-        remote_1.fetch([
-            "main",
-            "branch-1-renamed",
-            "branch-2",
-            "branch-3",
-            "branch-4",
-            "branch-7",
-        ])
+        remote_1.fetch(
+            [
+                "main",
+                "branch-1-renamed",
+                "branch-2",
+                "branch-3",
+                "branch-4",
+                "branch-7",
+            ]
+        )
         remote_2 = git_repo.create_remote(
-            "unconventional/remote/name/2", remote_dir_2,
+            "unconventional/remote/name/2",
+            remote_dir_2,
         )
         remote_2.fetch(["branch-3", "branch-4", "branch-5"])
 
@@ -3157,7 +3177,10 @@ def test_get_target_branch_upstream_commit(git_repo):
         git_repo.index.commit(
             "Remove file1.txt",
             commit_date=datetime.datetime(
-                2024, 1, 1, tzinfo=datetime.timezone.utc,
+                2024,
+                1,
+                1,
+                tzinfo=datetime.timezone.utc,
             ),
         )
 
@@ -3177,7 +3200,10 @@ def test_get_target_branch_upstream_commit(git_repo):
         git_repo.index.commit(
             "Remove file7.txt",
             commit_date=datetime.datetime(
-                2024, 2, 1, tzinfo=datetime.timezone.utc,
+                2024,
+                2,
+                1,
+                tzinfo=datetime.timezone.utc,
             ),
         )
 
@@ -3855,9 +3881,8 @@ def test_check_copyright(
     with (
         mock_repo_cwd(),
         mock_target_branch_upstream_commit(target_branch),
-        patch("git.Repo", Mock(return_value=git_repo)),
     ):
-        copyright_checker = copyright.check_copyright(mock_args)
+        copyright_checker = copyright.check_copyright(mock_args, git_repo)
 
     linter = Linter(filename, file_contents(contents), "verify-copyright")
     with mock_apply_copyright_check() as apply_copyright_check:
@@ -3874,3 +3899,35 @@ def test_check_copyright(
                 old_filename,
                 None if old_contents is None else file_contents(old_contents),
             )
+
+
+@pytest.mark.parametrize(
+    ["raise_error"],
+    [
+        pytest.param(False, id="success"),
+        pytest.param(True, id="exception"),
+    ],
+)
+def test_get_repository(git_repo, raise_error):
+    context = (
+        pytest.raises(RuntimeError, match="check failed")
+        if raise_error
+        else contextlib.nullcontext()
+    )
+    with (
+        patch("git.Repo", return_value=git_repo),
+        patch.object(git_repo, "close", wraps=git_repo.close) as close,
+    ):
+        with context:
+            with copyright.get_repository() as repo:
+                assert repo is git_repo
+                close.assert_not_called()
+                if raise_error:
+                    raise RuntimeError("check failed")
+        close.assert_called_once_with()
+
+
+def test_get_repository_outside_git():
+    with patch("git.Repo", side_effect=git.InvalidGitRepositoryError):
+        with copyright.get_repository() as repo:
+            assert repo is None
